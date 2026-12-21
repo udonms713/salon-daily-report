@@ -1,0 +1,56 @@
+# Local development
+node_modules/
+coverage/
+.nyc_output/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Machine-specific Google configuration and authentication
+.clasp.json
+.clasp.*.json
+.clasprc*
+**/.config/gcloud/
+client_secret*.json
+credentials*.json
+service-account*.json
+token.json
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+
+# Local records, exports and archived diagnostics
+/data/
+/exports/
+/backups/
+/diagnostics/
+*.zip
+*.xlsx
+*.csv
+
+# Local tooling and private output
+.npmrc
+*.local
+*.local.*
+*.jsonl
+!/samples/submissions.jsonl
+/logs/
+/tmp/
+/backup/
+*.pfx
+*.crt
+*.sqlite*
+*.tsv
+*.xls
+*.ods
+*.swp
+*.orig
+*.cache
+.DS_Store?

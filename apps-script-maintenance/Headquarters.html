@@ -1,0 +1,2019 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本部向け日報プレビュー</title>
+  <style>
+:root { color-scheme: light; font-family: system-ui, -apple-system, "Yu Gothic", Meiryo, sans-serif; color: #182d3e; background: #f2f5f7; scroll-padding-top: 110px; }
+* { box-sizing: border-box; }
+body { margin: 0; font-size: 16px; line-height: 1.6; }
+main { width: min(1040px, calc(100% - 32px)); margin: 16px auto; }
+.page-header { display: flex; align-items: center; gap: 4px 24px; margin-bottom: 10px; border-bottom: 1px solid #ccd9e1; }
+nav { display: flex; gap: 16px; }
+nav button { color: #52697c; border: 0; border-radius: 0; background: transparent; padding: 8px 4px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+nav button[aria-pressed="true"] { border-color: #174f66; color: #174f66; }
+.eyebrow { color: #476579; font-size: .8rem; font-weight: 700; letter-spacing: .06em; margin: 0; }
+h1 { font-size: 1.3rem; line-height: 1.4; margin: 0; }
+.card { background: #fff; border: 1px solid #dce4e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+.summary-row { display: flex; align-items: center; gap: 16px; }
+.metadata { display: grid; grid-template-columns: 1fr 1.25fr 1.15fr; gap: 12px; flex: 1; min-width: 0; margin: 0; }
+.metadata > div { min-width: 0; }
+dt { color: #627587; font-size: .8rem; }
+dd { margin: 2px 0 0; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.business-date { font-size: 1.25rem; font-weight: 750; line-height: 1.35; }
+.warning, .notice { border-radius: 7px; padding: 8px 10px; margin: 8px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.warning { background: #fff5dc; border-left: 4px solid #c78106; color: #67470a; }
+.notice { background: #edf3f7; color: #304e64; }
+[data-state="error"] .notice { background: #fff0ee; color: #8b2b23; }
+button { min-height: 48px; border-radius: 8px; border: 1px solid #b7c6d1; background: #fff; color: #24465d; padding: 8px 16px; font: inherit; font-weight: 650; cursor: pointer; }
+button.primary { background: #174f66; border-color: #174f66; color: #fff; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+button:focus-visible, pre:focus-visible { outline: 3px solid #d78e17; outline-offset: 3px; }
+.report-card { padding: 0; }
+.report-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; position: sticky; top: 0; z-index: 1; background: #fff; border-radius: 12px 12px 0 0; border-bottom: 1px solid #e4eaee; padding: 8px 16px; }
+h2 { font-size: 1.05rem; margin: 0; }
+.copy-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.copy-icon, #copySuccessIcon { width: 20px; height: 20px; flex: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+input[type="date"] { min-height: 48px; max-width: 100%; padding: 6px 8px; font: inherit; color: inherit; border: 1px solid #bac9d4; border-radius: 8px; background: #fff; }
+.result-date { display: block; font-size: .75rem; color: #52697c; margin-top: 3px; }
+input:focus-visible { outline: 3px solid #345c7c; outline-offset: 3px; }
+.feedback-line { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: #304e64; font-size: .85rem; }
+#copySuccessIcon { color: #28704f; }
+pre { margin: 0; padding: 12px 16px 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; scroll-margin-top: 110px; }
+[hidden] { display: none !important; }
+.account-card { padding: 0; }
+.account-toolbar, .store-row, .email-row, .dialog-actions { display: flex; align-items: center; gap: 8px; }
+.account-toolbar { justify-content: space-between; padding: 10px 16px; }
+#accountNotice { margin: 0 16px 12px; }
+.store-row { padding: 8px 16px; border-top: 1px solid #dce4e9; gap: 16px; }
+.store-row h3 { margin: 0; font-size: .96rem; font-weight: 650; flex: 0 0 225px; }
+.emails { flex: 1; min-width: 0; }
+.email-row + .email-row { border-top: 1px dashed #dce4e9; }
+.email-row { gap: 4px; }
+.email-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .94rem; }
+.unregistered { color: #627587; font-size: .9rem; }
+.store-row button { font-size: .9rem; padding: 6px 12px; }
+.email-row button { background: transparent; border-color: transparent; color: #174f66; }
+.email-row .remove { color: #923f36; }
+.add { border-color: #b6cfd8; color: #174f66; background: #f2f8fa; }
+button:not(:disabled):hover { filter: brightness(.94); }
+.email-row button:hover { background: #edf3f7; }
+dialog { width: min(440px, calc(100% - 24px)); color: inherit; border: 0; padding: 22px; border-radius: 12px; box-shadow: 0 12px 50px #102d4026; overflow-wrap: anywhere; }
+dialog::backdrop { background: #122b3f66; }
+dialog h2 { font-size: 1.15rem; }
+#dialogStore { color: #174f66; margin: 6px 0 16px; font-weight: 650; }
+#accountDiff { margin: 0 0 12px; background: #f2f6f8; border-radius: 8px; padding: 12px; }
+#accountDiff div + div { margin-top: 10px; }
+dialog label { font-size: .88rem; }
+#accountEmail { width: 100%; padding: 10px; font: inherit; color: inherit; border: 1px solid #9bb1bf; border-radius: 8px; margin-top: 5px; min-height: 48px; }
+#accountError, #accountNotice[data-error="true"] { background: #fff0ee; color: #8b2b23; }
+.dialog-actions { margin-top: 20px; justify-content: flex-end; flex-wrap: wrap; }
+.dialog-actions button { padding-inline: 12px; }
+#accountSave.remove { background: #923f36; border-color: #923f36; }
+@media (max-width: 760px) {
+  .page-header { flex-wrap: wrap; }
+  nav { width: 100%; gap: 4px; }
+  nav button { flex: 1 0 auto; font-size: .94rem; padding-inline: 2px; }
+  .store-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 12px; }
+  .emails { grid-column: 1 / -1; }
+  .store-row .add { grid-row: 1; grid-column: 2; }
+  .email-row { flex-wrap: wrap; }
+  .email-row span { flex-basis: 100%; }
+  .email-row button { border-color: #dce4e9; flex: 1; }
+  .email-row + .email-row { margin-top: 10px; padding-top: 10px; }
+  .account-toolbar { padding: 10px 12px; }
+  dialog { padding: 16px; }
+  .dialog-actions button { font-size: .93rem; padding-inline: 10px; }
+  .summary-row { flex-wrap: wrap; gap: 8px; }
+  .metadata { flex-basis: 100%; grid-template-columns: 1fr; gap: 6px; }
+  .metadata > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  dd { margin: 0; }
+}
+@media (max-width: 600px) {
+  main { width: calc(100% - 24px); margin: 12px auto; }
+  .card { padding: 10px 12px; }
+  .account-card { padding: 0; }
+  nav button { padding-inline: 2px; }
+  .report-card { padding: 0; }
+  .report-heading { padding: 8px 12px; gap: 0 8px; }
+  pre { padding: 10px 12px 14px; }
+  h2 { font-size: 1rem; }
+  button { padding: 8px 12px; }
+}
+
+.report-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#sendButton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #174f66; border-color: #174f66; }
+#sendStatus { overflow-wrap: anywhere; }
+#sendStatus[data-alert="true"] { color: #923f36; font-weight: 650; }
+#sendDialog[open] { display: flex; flex-direction: column; width: min(680px, calc(100% - 24px)); max-height: 90dvh; }
+#sendDialog .send-details { min-height: 0; overflow-y: auto; }
+#sendDialog p { margin: 6px 0; font-size: .92rem; }
+#sendDialog pre { background: #f2f6f8; border-radius: 8px; padding: 12px; }
+#sendDialog h2, #sendDialog .dialog-actions { flex: none; }
+#sendDialog .dialog-actions { margin-top: 12px; }
+@media (max-width: 600px) {
+  .report-heading { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .report-buttons { gap: 6px; }
+  .report-buttons button { padding-inline: 9px; font-size: .92rem; }
+  .feedback-line { flex-wrap: wrap; }
+  #reportText { scroll-margin-top: 150px; }
+}
+</style>
+  <style>
+/* GAS では HTML が入るフレーム、ローカルではページの表示領域を使う。 */
+main:has(> #historyPage:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-block: 0;
+  padding-block: 6px;
+}
+main:has(> #historyPage:not([hidden])) > .page-header { margin-bottom: 6px; }
+#historyPage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+  gap: 4px;
+}
+.history-tools, .history-key { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.history-tools button, .history-tools select, #historyPage input, #historyBody button {
+  min-height: 38px; padding: 5px 9px; border: 1px solid #b7c6d1; background: #fff;
+  color: #174f66; font: inherit; font-size: .88rem; max-width: 100%; border-radius: 7px;
+}
+.history-tools label, #alertDateLabel { font-size: .85rem; }
+#period { font-size: .96rem; text-align: center; font-variant-numeric: tabular-nums; }
+#historyReload, #showAlerts { margin-left: auto; }
+#showAlerts { color: #704304; background: #fff8ea; border-color: #e9cd99; }
+.history-key, #historyScope { font-size: .8rem; color: #456075; margin: 0; }
+#historyNotice { margin: 0; }
+.history-key span { padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.history-key span:first-child { font-weight: 700; padding-left: 0; }
+.history-key span[data-has-note] { padding-right: 10px; }
+#historyPage [data-has-note] { position: relative; }
+#historyPage [data-has-note]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: 9px solid #ce2525;
+  border-left: 9px solid transparent;
+  pointer-events: none;
+}
+#historyNote {
+  position: fixed;
+  z-index: 4;
+  width: max-content;
+  max-width: min(26rem, calc(100% - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+  padding: 9px 12px;
+  border: 1px solid #b7c6d1;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 3px 12px #182d3e24;
+}
+/* 見出し・合計4行・横スクロールバー・店舗約2行を確保し、残りの高さをすべて表に渡す。 */
+#historyScroll {
+  height: 17rem;
+  flex: 1 0 auto;
+  overflow: auto;
+  scroll-padding-block: 2.25rem 8.5rem;
+  border: 1px solid #d6e1e6;
+  border-radius: 8px;
+}
+#historyTable { border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; }
+#historyTable th, #historyTable td { text-align: right; padding: 4px 9px; border-right: 1px solid white; border-bottom: 1px solid white; }
+#historyTable th { background: #eaf0f4; color: #27495e; }
+#historyTable tr > th:first-child { text-align: left; position: sticky; left: 0; z-index: 1; }
+#historyTable thead th { position: sticky; top: 0; z-index: 2; background: #254e63; color: white; }
+#historyTable thead tr > th:first-child { z-index: 3; }
+#historyTable tbody td { padding: 0; }
+#historyTable button { font-size: inherit; font-weight: 600; min-height: 33px; text-align: right; width: 100%; min-width: 94px; padding: 4px 9px; color: inherit; background: transparent; border: 0; border-radius: 0; }
+#historyTable button:focus-visible, #historyTable button:hover { outline: 2px solid #22637b; outline-offset: -2px; }
+/* 4行を一体で固定し、最終店舗の後ろに合計欄の高さをそのまま残す。 */
+#historyTable tfoot { position: sticky; bottom: 0; z-index: 2; background: #f1f5f8; }
+#historyTable tfoot td { background: #f1f5f8; font-weight: 650; }
+#historyTable tfoot tr:first-child > * { border-top: 2px solid #91a9b6; }
+#historyPage .submitted { background: #e6f5eb; color: #195440; }
+#historyPage .missing, #historyError { background: #ffefed; color: #943a34; }
+#historyPage .flagged { background: #ffedce; color: #7a4600; }
+#historyPage .cancelled { background: #eff1f3; color: #586571; }
+#historyDialog { width: min(510px, calc(100% - 20px)); max-height: 90vh; padding: 0; }
+#historyTitle, #historyDialog .dialog-actions { position: sticky; background: white; padding: 12px 16px; margin: 0; }
+#historyTitle { top: 0; border-bottom: 1px solid #dae4ea; }
+#historyDialog .dialog-actions { bottom: 0; border-top: 1px solid #dae4ea; }
+#historyBody, #alertDateLabel { display: block; padding: 8px 16px; font-size: .93rem; }
+#historyBody article { padding: 10px 0; border-bottom: 1px solid #dce4e9; }
+#historyBody p { white-space: pre-wrap; margin: 5px 0; }
+#historyBody strong { display: block; padding: 4px 6px; border-radius: 5px; }
+#historyBody button { min-height: 44px; }
+#historyBody .alert-row { display: block; width: 100%; text-align: left; margin: 6px 0; }
+#historySave.cancel { background: #923f36; border-color: #923f36; }
+@media (max-width: 760px) {
+  nav { gap: 2px; flex-wrap: wrap; }
+  nav button { font-size: .85rem; padding-inline: 1px; }
+  #historyPage { padding: 7px; }
+  #historyTable { font-size: .84rem; }
+  #historyTable th, #historyTable td, #historyTable button { padding: 4px 5px; }
+  #historyTable button { min-height: 40px; min-width: 89px; }
+  #historyTable tr > th:first-child { font-size: .8rem; }
+  .history-tools { gap: 4px; }
+  .history-tools button, .history-tools select, #historyPage input { padding: 5px; font-size: .82rem; min-height: 40px; }
+  #period { flex: 1 0 100%; order: -1; }
+  #historyReload, #showAlerts { margin-left: 0; }
+  #showAlerts { flex-grow: 1; }
+  .history-key { gap: 2px; }
+  .history-key span { padding-inline: 3px; }
+  #historyDialog .dialog-actions { padding: 8px; gap: 5px; }
+}
+
+/* 左上のひし形は右上の連絡事項と分け、金額の通常フローには入れない。 */
+#historyTable button[data-adjusted] { position: relative; }
+#historyTable button[data-adjusted]::before {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 6px; height: 6px; transform: rotate(45deg); background: #574595;
+}
+.history-key .date-key { color: #574595; background: #f0ebfc; }
+#historyBody button + button { margin-left: 4px; }
+#historyBody details { margin: 8px 0; }
+#historyBody summary { cursor: pointer; color: #174f66; font-weight: 600; }
+#historyBody label { display: block; margin-top: 10px; }
+#historyBody input[type="date"], #historyBody textarea {
+  display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 8px;
+  border: 1px solid #bac9d4; border-radius: 7px; min-height: 44px; font: inherit; font-size: 1rem;
+}
+#historyDialog { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
+#historyTitle, #historyDialog .dialog-actions { z-index: 1; }
+#historyDialog:has(#dateCancel:not([hidden])) { width: min(620px, calc(100% - 20px)); }
+#historyDialog:has(.date-heading) { width: min(900px, calc(100% - 20px)); }
+#historyDialog:has(.date-result) { width: min(690px, calc(100% - 20px)); }
+#historyDialog:has(#dateCancel:not([hidden])) .dialog-actions button { min-height: 44px; padding: 6px 10px; }
+.date-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 20px; color: #174f66; }
+.date-heading h3 { margin: 0; font-size: 1.08rem; }
+.date-heading b { font-size: 1.04rem; }
+.date-table, .date-result {
+  width: 100%; table-layout: fixed; border-spacing: 1px; background: #dce5ec;
+  font-variant-numeric: tabular-nums; line-height: 1.45;
+}
+.date-table caption { text-align: left; color: #254e63; font-weight: 700; padding: 6px 0 4px; }
+.date-compare > *, .date-result :is(th,td) {
+  background: white; padding: 5px 8px; text-align: left;
+}
+/* 回答本文の改行を保ち、空白を含まない長いアドレスも列内で折り返す。 */
+.date-compare > * { white-space: pre-wrap; overflow-wrap: anywhere; }
+.date-table thead th:first-child { width: 9em; }
+.date-table tbody th, .date-result tbody th { color: #304e64; background: #f2f6f8; font-weight: 600; }
+.date-table thead th, .date-result thead th { background: #254e63; color: white; }
+.date-compare .different { font-weight: 700; color: #784602; background: #fff3d9; }
+.date-table[data-selected="existing"] .date-compare > :nth-child(2),
+.date-table[data-selected="moving"] .date-compare > :nth-child(3) {
+  box-shadow: inset 3px 0 #108075, inset -3px 0 #108075;
+}
+.date-table[data-selected="existing"] th:nth-child(2),
+.date-table[data-selected="moving"] th:nth-child(3) { background: #09665f; }
+.date-table[data-selected="existing"] td:nth-child(2):not(.different),
+.date-table[data-selected="moving"] td:nth-child(3):not(.different) { background: #e3f6f2; }
+#historyBody .date-option { display: flex; gap: 7px; align-items: center; min-height: 44px; margin: 0; cursor: pointer; font-weight: 600; }
+#historyPage .date-option input { flex: none; margin: 0; padding: 0; width: 20px; min-height: 20px; height: 20px; accent-color: #09665f; }
+.date-before, .date-hint, .date-explanation { color: #496275; }
+.date-after { color: #104f73; }
+.date-explanation, .date-alert { display: block; font-size: .86rem; }
+.date-alert { color: #844809; font-weight: 600; }
+.date-status { display: inline-block; max-width: 100%; border-radius: 5px; padding: 2px 5px; background: #eff2f5; color: #415769; }
+.date-result { margin-top: 5px; overflow-wrap: anywhere; }
+.date-result thead th:first-child { width: 4.5em; }
+.date-result thead th:nth-child(2) { width: 5em; }
+.date-result thead th:nth-child(3) { width: 29%; }
+@media (max-width: 620px) {
+  #historyDialog:has(#dateCancel:not([hidden])) .dialog-actions button { padding-inline: 7px; }
+  #historyBody { padding-inline: 10px; }
+  .date-table, .date-table :is(caption,thead,tbody) { display: block; }
+  .date-table caption { background: white; }
+  .date-compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; margin-top: 1px; }
+  .date-table thead th:first-child { display: none; }
+  .date-table tbody th { grid-column: 1 / -1; padding-block: 2px; }
+  .date-compare > * { padding-inline: 5px; }
+  .date-before { display: block; }
+  .date-result :is(th,td) { padding: 5px 3px; }
+  .date-result thead th:first-child { width: 3.6em; }
+  .date-result thead th:nth-child(2) { width: 3.8em; }
+}
+
+#csvOpen { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#csvDialog { width: min(454px, calc(100% - 20px)); max-height: 90dvh; overscroll-behavior: contain; }
+#csvTitle { margin: 0 0 12px; color: #174f66; }
+#csvDialog label { display: block; min-width: 0; margin-top: 10px; color: #304e64; font-weight: 600; }
+#csvDialog :is(select, input) {
+  display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 6px 8px;
+  color: #182d3e; background: white; border: 1px solid #bac9d4; border-radius: 7px; font: inherit; font-size: 1rem; font-weight: 400;
+}
+#csvDialog :disabled:not(button) { background: #f2f6f8; opacity: 1; -webkit-text-fill-color: #415769; }
+.csv-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.csv-hint { color: #52697c; font-size: .85rem; margin: 10px 0; }
+@media (max-width: 910px) {
+  #historyPage .history-tools:first-child :is(button, input) { padding-inline: 5px; }
+}
+@media (max-width: 480px) {
+  #historyPage .history-tools:first-child { gap: 3px; }
+  #historyPage .history-tools:first-child label { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 167px; }
+  #historyEnd { flex: 1; width: 121px; min-width: 0; }
+  #csvDialog .dialog-actions button { padding-inline: 7px; }
+  .csv-dates { grid-template-columns: minmax(0,1fr); gap: 0; }
+}
+</style>
+  <style>
+.cw-toolbar, .cw-toggle, .cw-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cw-toolbar { justify-content: space-between; gap: 6px 16px; }
+.cw-toolbar + .cw-toolbar { border-top: 1px solid #e4eaee; margin-top: 8px; padding-top: 10px; }
+.cw-toggle { min-height: 44px; font-weight: 600; }
+.cw-toggle input { width: 21px; height: 21px; margin: 0; accent-color: #174f66; }
+#cwMode { color: #52697c; }
+#cwEnabled:checked + #cwMode { color: #176047; }
+.cw-info { display: grid; align-items: baseline; grid-template-columns: auto minmax(0,1fr); margin: 12px 0 2px; gap: 5px 16px; }
+.cw-filters { margin: 10px 0; }
+.cw-filters label { font-size: .82rem; color: #52697c; min-width: 0; }
+.cw-filters input, .cw-filters select { display: block; min-height: 44px; margin-top: 3px; font: inherit; font-size: .94rem; color: #182d3e; border: 1px solid #bac9d4; border-radius: 8px; padding: 6px 9px; background: white; }
+.cw-row { display: grid; grid-template-columns: 1fr 1.8fr .56fr .75fr 1.65fr 1.28fr; gap: 8px; align-items: center; width: 100%; padding: 10px 6px; text-align: left; font-size: .88rem; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+button.cw-row { border: 0; border-top: 1px solid #e4eaee; border-radius: 0; }
+button.cw-row:hover, .cw-head { background: #f2f6f8; }
+.cw-head { color: #52697c; font-size: .8rem; }
+.cw-row strong { padding: 3px 6px; border-radius: 5px; font-size: .82rem; text-align: center; }
+.cw-row [data-status="送信済み"], .date-status[data-status="送信済み"] { background: #e3f4ec; color: #17593d; }
+.cw-row [data-status="送信失敗"], .date-status[data-status="送信失敗"],
+.date-status[data-status="送信先の設定不備"], #cwNotice[data-error="true"] { background: #ffebe8; color: #8b2b23; }
+.cw-row [data-status="送信中"], .date-status[data-status="送信中"] { background: #e2effb; color: #204d77; }
+.cw-row [data-status="送信結果要確認"], .date-status[data-status="送信結果要確認"],
+.date-status[data-status="送信後に内容変更あり"] { background: #fff0ce; color: #714507; }
+#cwListNotice:empty { margin: 0; }
+#cwDetail[open] { width: min(680px, calc(100% - 24px)); max-height: 88dvh; display: flex; flex-direction: column; }
+#cwDetail .cw-toolbar { flex: none; }
+.cw-detail-content { overflow-y: auto; }
+#cwSummary { white-space: pre-line; font-size: .94rem; }
+#cwBody { border-radius: 8px; background: #f2f6f8; }
+@media (max-width: 850px) {
+  .page-header { flex-wrap: wrap; }
+  .cw-head { display: none; }
+  button.cw-row { grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .cw-row span::before { content: attr(data-label); display: block; color: #52697c; font-size: .75rem; }
+}
+@media (max-width: 600px) {
+  nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  nav button { min-height: 44px; }
+  .cw-info { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .cw-info dt { margin-top: 6px; }
+  .cw-filters label { flex: 1 1 auto; }
+  .cw-filters input, .cw-filters select { width: 100%; }
+  .cw-row { font-size: .84rem; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1 class="eyebrow">サロン12店舗 · 本部用</h1>
+      <nav aria-label="本部メニュー">
+        <button type="button" id="reportTab" aria-controls="reportPage" aria-pressed="true">日報プレビュー</button>
+        <button type="button" id="historyTab" aria-controls="historyPage" aria-pressed="false">回答履歴</button>
+        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗アカウント管理</button>
+        <button type="button" id="chatworkTab" aria-controls="chatworkPage" aria-pressed="false">Chatwork設定</button>
+      </nav>
+    </header>
+    <div id="reportPage">
+    <section class="card" aria-label="集計情報" aria-busy="true" id="previewPanel">
+      <div class="summary-row">
+        <dl class="metadata">
+          <div><dt><label for="businessDateInput">対象営業日（日本時間）</label></dt><dd><input id="businessDateInput" type="date" aria-describedby="notice" disabled><span class="result-date">保存済み：<span id="businessDate">—</span></span></dd></div>
+          <div><dt>集計状態</dt><dd id="statusText">取得中</dd></div>
+          <div><dt>生成日時（日本時間）</dt><dd id="generatedAt">—</dd></div>
+        </dl>
+        <div class="actions">
+          <button id="recalculateButton" type="button" disabled title="選択した営業日で集計を実行" aria-label="選択した営業日で再集計">再集計</button>
+          <button id="reloadButton" type="button" title="保存済みの結果を取得" aria-label="保存済みの結果を再読み込み">再読み込み</button>
+        </div>
+      </div>
+      <p class="warning" id="dateWarning" hidden role="status"></p>
+      <p class="notice" id="notice" role="status" aria-live="polite">最新のプレビューを取得しています。</p>
+    </section>
+    <section class="card report-card" aria-labelledby="reportHeading">
+      <div class="report-heading">
+        <h2 id="reportHeading">本部向け報告文</h2>
+        <div class="report-buttons">
+          <button id="copyButton" type="button" class="primary copy-button" aria-label="報告文を全文コピー" aria-describedby="copyFeedback" disabled>
+            <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            <span>コピー</span>
+          </button>
+          <button id="sendButton" type="button" aria-haspopup="dialog" aria-describedby="sendStatus" disabled>
+            <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10l8 3 3 8 7-18ZM11 13 21 3"/></svg>
+            Chatworkに送信
+          </button>
+        </div>
+        <div class="feedback-line">
+          <svg id="copySuccessIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden><path d="m5 12 4 4L19 6"/></svg>
+          <span id="copyFeedback" role="status" aria-live="polite"></span>
+          <span id="sendStatus" role="status"></span>
+        </div>
+      </div>
+      <pre id="reportText" aria-label="報告文（編集不可）" tabindex="0"></pre>
+    </section>
+    </div>
+    <dialog id="sendDialog" aria-labelledby="sendTitle">
+      <h2 id="sendTitle">Chatworkに送信しますか？</h2>
+      <div class="send-details" id="sendDetails">
+        <p>送信先　本人のマイチャット（送信時に照合）</p>
+        <p>対象営業日　<strong id="sendDate"></strong></p>
+        <p id="sendPrevious" hidden></p>
+        <p class="warning" id="sendWarning" hidden></p>
+        <pre id="sendText" tabindex="0"></pre>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="sendCancel" autofocus>キャンセル</button>
+        <button type="button" id="sendConfirm" class="primary">送信する</button>
+      </div>
+    </dialog>
+    <section id="historyPage" class="card" aria-label="回答履歴" hidden>
+      <div class="history-tools">
+        <button type="button" id="previousWeek" aria-label="前の7日間">‹ 前の7日間</button>
+        <strong id="period" aria-live="polite"></strong>
+        <button type="button" id="nextWeek" aria-label="次の7日間">次の7日間 ›</button>
+        <button type="button" id="recentWeek">直近に戻る</button>
+        <label>基準日 <input type="date" id="historyEnd"></label>
+        <button type="button" id="historyReload">再読み込み</button>
+        <button type="button" id="csvOpen" aria-haspopup="dialog" disabled>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
+          </svg>CSV出力
+        </button>
+      </div>
+      <div class="history-tools">
+        <select id="historyStore" aria-label="店舗の絞り込み"></select>
+        <select id="historyFilter" aria-label="提出状態">
+          <option value="">全状態</option><option value="missing">未提出あり</option>
+          <option value="warning">営業日要確認あり</option>
+        </select>
+        <button type="button" id="showAlerts"></button>
+      </div>
+      <div class="history-key"><span>単位：円</span><span class="submitted">提出済</span><span class="missing">未提出</span><span class="flagged">⚠ 営業日要確認</span><span class="cancelled">除外済み</span><span>↺ 訂正履歴</span><span class="date-key">◆ 営業日訂正済み</span><span data-has-note>連絡事項あり</span></div>
+      <p id="historyScope"></p>
+      <p class="notice" id="historyNotice" role="status" hidden></p>
+      <div id="historyScroll" tabindex="0" role="region" aria-label="営業日別の売上">
+        <table id="historyTable" aria-label="店舗別・営業日別の売上と全店集計"></table>
+      </div>
+      <div id="historyNote" role="tooltip" hidden></div>
+      <dialog id="csvDialog" aria-labelledby="csvTitle">
+        <h2 id="csvTitle">CSV出力</h2>
+        <label>出力形式
+          <select id="csvFormat">
+            <option>店舗別明細</option><option>日別集計</option><option>月別集計</option><option>連絡事項一覧</option>
+          </select>
+        </label>
+        <label>出力期間
+          <select id="csvPeriod">
+            <option value="week">表示中の7日間</option><option value="month">今月</option>
+            <option value="previous">先月</option><option value="custom">任意期間</option>
+          </select>
+        </label>
+        <div class="csv-dates">
+          <label>開始日<input type="date" id="csvStart" required></label>
+          <label>終了日<input type="date" id="csvEnd" required></label>
+        </div>
+        <label>対象店舗<select id="csvStore"></select></label>
+        <p class="csv-hint">営業日は日本時間基準です。回答履歴の状態フィルターは適用されません。</p>
+        <p role="status" id="csvNotice" class="notice" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="csvCancel">キャンセル</button>
+          <button type="button" id="csvDownload" class="primary">CSVをダウンロード</button>
+        </div>
+      </dialog>
+      <dialog id="historyDialog" aria-labelledby="historyTitle">
+        <h2 id="historyTitle"></h2>
+        <label id="alertDateLabel" hidden>回答日（日本時間） <input type="date" id="alertDate"></label>
+        <div class="notice" role="status" id="historyResult" hidden></div>
+        <div id="historyBody"></div>
+        <p class="notice" role="alert" id="historyError" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="historyClose">閉じる</button>
+          <button type="button" id="dateCancel" hidden>キャンセル</button>
+          <button type="button" id="historyBack" hidden>戻る</button>
+          <button type="button" id="historySave" class="primary" hidden></button>
+        </div>
+      </dialog>
+    </section>
+    <section id="accountPage" class="card account-card" aria-labelledby="accountHeading" hidden>
+      <div class="account-toolbar">
+        <h2 id="accountHeading">店舗一覧</h2>
+        <button id="accountReload" type="button">再読み込み</button>
+      </div>
+      <p class="notice" role="status" id="accountNotice" hidden></p>
+      <div id="storeList"></div>
+      <dialog id="accountDialog" aria-labelledby="dialogTitle" aria-describedby="dialogStore">
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogStore"></p>
+        <dl id="accountDiff">
+          <div><dt>変更前</dt><dd id="oldEmail"></dd></div>
+          <div id="newLine"><dt>変更後</dt><dd id="newEmail"></dd></div>
+        </dl>
+        <div id="emailEditor">
+          <label for="accountEmail">Googleアカウントのメールアドレス</label>
+          <input id="accountEmail" type="text" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" required aria-describedby="accountError">
+        </div>
+        <p class="notice" id="accountError" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="accountCancel">キャンセル</button>
+          <button type="button" id="accountBack">戻る</button>
+          <button type="button" class="primary" id="accountConfirm">確認する</button>
+          <button type="button" class="primary" id="accountSave">保存する</button>
+          <button type="button" class="primary" id="accountRefresh" hidden>一覧を確認</button>
+        </div>
+      </dialog>
+    </section>
+    <div id="chatworkPage" hidden>
+      <section class="card" aria-labelledby="cwHeading">
+        <div class="cw-toolbar">
+          <h2 id="cwHeading">Chatwork設定</h2>
+          <button type="button" id="cwReload">再読み込み</button>
+        </div>
+        <div class="cw-toolbar">
+          <label class="cw-toggle"><input type="checkbox" id="cwEnabled" disabled>毎朝の自動送信 <strong id="cwMode">OFF</strong></label>
+          <button type="button" id="cwSave" class="primary" disabled>設定を保存</button>
+        </div>
+        <dl class="cw-info">
+          <dt>送信先</dt><dd id="cwRoom">—</dd>
+          <dt>実行タイミング</dt><dd id="cwTiming">—</dd>
+          <dt>直近の自動送信結果</dt><dd id="cwLast">—</dd>
+        </dl>
+        <p class="notice" id="cwNotice" role="status" hidden></p>
+      </section>
+      <section class="card" aria-labelledby="cwHistoryHeading">
+        <h2 id="cwHistoryHeading">Chatwork送信履歴</h2>
+        <div class="cw-filters">
+          <label>営業日<input type="date" id="cwDay"></label>
+          <label>送信種別<select id="cwType"><option value="">すべて</option><option>手動</option><option>自動</option></select></label>
+          <label>送信状態<select id="cwStatus"><option value="">すべて</option><option>送信済み</option><option>送信失敗</option><option>送信中</option><option>送信結果要確認</option></select></label>
+        </div>
+        <p id="cwListNotice" role="status"></p>
+        <div class="cw-row cw-head" aria-hidden="true"><span>対象営業日</span><span>送信日時（日本時間）</span><span>種別</span><span>版</span><span>送信先</span><span>状態</span></div>
+        <div id="cwRows"></div>
+      </section>
+      <dialog id="cwConfirm" aria-labelledby="cwQuestion">
+        <h2 id="cwQuestion">毎朝の自動送信をONにしますか？</h2>
+        <p id="cwConfirmRoom"></p>
+        <p>次回の朝の集計から、提出が1店舗以上ある前日分を送信します。保存時や手動再集計時には送信しません。</p>
+        <div class="dialog-actions">
+          <button id="cwCancel" type="button" autofocus>キャンセル</button>
+          <button id="cwAccept" class="primary" type="button">ONにして保存</button>
+        </div>
+      </dialog>
+      <dialog id="cwDetail" aria-labelledby="cwDetailTitle">
+        <div class="cw-toolbar"><h2 id="cwDetailTitle">送信履歴の詳細</h2><button type="button" id="cwClose" autofocus>閉じる</button></div>
+        <div class="cw-detail-content">
+          <p id="cwSummary"></p>
+          <p id="cwError" class="warning" hidden></p>
+          <pre id="cwBody" aria-label="送信時の報告文" tabindex="0"></pre>
+        </div>
+      </dialog>
+    </div>
+    <noscript>プレビューを表示するにはJavaScriptを有効にしてください。</noscript>
+  </main>
+  <script>
+(function () {
+  "use strict";
+  var ids = ["previewPanel", "businessDate", "businessDateInput", "recalculateButton", "statusText", "generatedAt", "dateWarning", "notice", "reloadButton", "copyButton", "copyFeedback", "copySuccessIcon", "reportText", "sendStatus", "sendButton", "sendDialog", "sendDate", "sendText", "sendWarning", "sendPrevious", "sendCancel", "sendConfirm", "sendDetails"];
+  var ui = {};
+  ids.forEach(function (id) { ui[id] = document.getElementById(id); });
+  var requestId = 0;
+  var activeReport = "";
+  var snapshot = "";
+  var busy = false;
+  var delivery;
+  var sending = false;
+  var timeoutId;
+  var feedbackTimer;
+
+  function clearCopyFeedback() {
+    clearTimeout(feedbackTimer);
+    ui.copyFeedback.textContent = "";
+    ui.copySuccessIcon.hidden = true;
+  }
+
+  function showCopyFeedback(message, success) {
+    clearCopyFeedback();
+    ui.copyFeedback.textContent = message;
+    ui.copySuccessIcon.hidden = !success;
+    if (success) feedbackTimer = setTimeout(clearCopyFeedback, 2500);
+  }
+
+  function validDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    var date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function clearReport(status, message, processing) {
+    closeSend();
+    delivery = null;
+    sendState("");
+    ui.sendButton.disabled = true;
+    busy = processing;
+    activeReport = "";
+    ui.reportText.textContent = "";
+    ui.businessDate.textContent = "—";
+    ui.generatedAt.textContent = "—";
+    ui.dateWarning.textContent = "";
+    ui.dateWarning.hidden = true;
+    ui.statusText.textContent = status;
+    ui.notice.textContent = message;
+    ui.notice.hidden = !message;
+    clearCopyFeedback();
+    ui.copyButton.disabled = true;
+    ui.reloadButton.disabled = busy;
+    ui.businessDateInput.disabled = busy && !changingDate;
+    ui.recalculateButton.disabled = busy || !snapshot || !validDate(ui.businessDateInput.value);
+    ui.previewPanel.setAttribute("aria-busy", String(busy));
+    ui.previewPanel.setAttribute("data-state", busy ? "loading" : "error");
+  }
+
+  // 自動再集計は直列に実行。処理中の変更は最後の確定日だけを次の要求に使う。
+  var savedPreview, dateTimer, queuedDate = "", changingDate = false, typing = false;
+
+  function dateChanged(commit) {
+    if (sending || (busy && !changingDate)) return;
+    clearTimeout(dateTimer);
+    var date = ui.businessDateInput.value;
+    var valid = validDate(date);
+    queuedDate = valid && commit ? date : "";
+    if (changingDate) return;
+    if (savedPreview && date === savedPreview.businessDate && valid) {
+      if (!activeReport) displayPreview(savedPreview);
+      return;
+    }
+    ++requestId;
+    clearReport("日付変更・再集計待ち", valid
+      ? (commit ? "対象営業日を変更しています。" : "日付を確定してください。")
+      : "対象営業日は実在する日付を選択してください。", false);
+    if (queuedDate && snapshot) dateTimer = setTimeout(function () {
+      if (queuedDate && queuedDate === ui.businessDateInput.value && !busy) requestPreview(true, true);
+    }, 250);
+  }
+
+  function displayPreview(data) {
+    savedPreview = data;
+    ui.businessDateInput.value = data.businessDate;
+    clearReport(data.status, data.message, false);
+    ui.businessDate.textContent = data.businessDate || "未設定・不正";
+    ui.dateWarning.textContent = data.warning;
+    ui.dateWarning.hidden = !data.warning;
+    ui.previewPanel.setAttribute("data-state", data.canCopy ? "ready" : "blocked");
+    if (data.canCopy) {
+      activeReport = data.report;
+      ui.reportText.textContent = data.report;
+      ui.generatedAt.textContent = data.generatedAt;
+      ui.copyButton.disabled = false;
+      delivery = data.chatwork;
+      if (delivery) {
+        sendState(delivery.status);
+        ui.sendButton.disabled = !delivery.canSend;
+      }
+    }
+  }
+
+  function requestPreview(recalculate, fromDate) {
+    clearTimeout(dateTimer);
+    queuedDate = "";
+    savedPreview = null;
+    changingDate = !!fromDate;
+    var current = ++requestId;
+    var date = ui.businessDateInput.value;
+    var request = { businessDate: date, snapshot: snapshot };
+    snapshot = "";
+    clearTimeout(timeoutId);
+    clearReport(recalculate ? "集計中" : "取得中", recalculate
+      ? "選択した営業日で集計しています。"
+      : "保存済みの最新結果を取得しています。", true);
+    function fail() {
+      if (current !== requestId) return;
+      ++requestId;
+      changingDate = false;
+      queuedDate = "";
+      snapshot = "";
+      clearTimeout(timeoutId);
+      clearReport(recalculate ? "集計失敗" : "取得失敗", recalculate
+        ? "再集計の結果を確認できません。再読み込みして状態を確認してください。自動で再送は行いません。"
+        : "プレビューを取得できませんでした。時間をおいて再読み込みしてください。", false);
+    }
+    timeoutId = setTimeout(fail, 35000);
+    try {
+      var runner = google.script.run.withSuccessHandler(function (data) {
+        if (current !== requestId) return;
+        if (!data || ["businessDate", "yesterday", "status", "generatedAt", "report", "warning", "message", "snapshot"].some(function (key) {
+          return typeof data[key] !== "string";
+        }) || !/^[a-f0-9]{64}$/.test(data.snapshot) || typeof data.canCopy !== "boolean" ||
+            (data.canCopy && (!data.report || !validDate(data.businessDate) || !data.generatedAt)) ||
+            (recalculate && data.businessDate !== date)) {
+          fail(); return;
+        }
+        clearTimeout(timeoutId);
+        snapshot = data.snapshot;
+        var changed = changingDate && ui.businessDateInput.value !== date;
+        changingDate = false;
+        if (changed) {
+          busy = false;
+          if (queuedDate && queuedDate === ui.businessDateInput.value) requestPreview(true, true);
+          else { savedPreview = data; dateChanged(false); }
+          return;
+        }
+        ++requestId;
+        displayPreview(data);
+      }).withFailureHandler(fail);
+      if (recalculate) runner.recalculateHeadquartersReport(request);
+      else runner.getHeadquartersPreview();
+    } catch (error) { fail(); }
+  }
+
+  function loadPreview() { if (!busy && !sending) requestPreview(false); }
+
+  // 履歴変更後は以前の通信結果を破棄して、保存された結果だけを再取得する。
+  window.invalidateSalonReport = function () {
+    ++requestId;
+    clearTimeout(timeoutId);
+    snapshot = "";
+    savedPreview = null;
+    changingDate = false;
+    clearTimeout(dateTimer);
+    clearReport("再読み込み待ち", "履歴を変更中です。", false);
+  };
+  window.reloadSalonReport = function () {
+    if (changingDate) return;
+    clearTimeout(timeoutId);
+    busy = false;
+    loadPreview();
+  };
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !document.getElementById("reportPage").hidden && !busy && activeReport) loadPreview();
+  });
+
+  function recalculate() {
+    if (busy || sending) return;
+    if (!validDate(ui.businessDateInput.value)) { dateChanged(); return; }
+    if (!snapshot) {
+      clearReport("再読み込みが必要", "最新の保存状態を再読み込みしてから再集計してください。", false);
+      return;
+    }
+    requestPreview(true);
+  }
+
+  function sendState(text) {
+    ui.sendStatus.textContent = text;
+    ui.sendStatus.setAttribute("data-alert", String(/失敗|要確認|不備|再確認|変更あり/.test(text)));
+  }
+
+  function closeSend() {
+    if (!sending && ui.sendDialog.open) ui.sendDialog.close();
+  }
+
+  function matchesPreview() {
+    return !!(activeReport && delivery && delivery.canSend && snapshot &&
+      ui.businessDateInput.value === ui.businessDate.textContent && ui.reportText.textContent === activeReport);
+  }
+
+  function openSend() {
+    if (busy || sending || ui.sendDialog.open || ui.sendButton.disabled || !matchesPreview()) return;
+    var warnings = [];
+    if (activeReport.split(/\r\n?|\n/)[2] === "提出店舗数：0／12店舗") warnings.push("提出店舗数が0店舗です。送信してよいか確認してください。");
+    if (/\[[a-z/][^\]\r\n]*\]/i.test(activeReport)) warnings.push("Chatworkでメンションや装飾として解釈される可能性があります。");
+    ui.sendWarning.textContent = warnings.join(" ");
+    ui.sendWarning.hidden = !warnings.length;
+    ui.sendDate.textContent = ui.businessDateInput.value;
+    ui.sendPrevious.hidden = !delivery.previous;
+    ui.sendPrevious.textContent = delivery.previous ? "前回送信済み　" + delivery.previous + "（日本時間）　訂正版を送信します。" : "";
+    ui.sendText.textContent = (delivery.correction ? "【訂正版】\n" : "") + activeReport;
+    ui.sendDialog.showModal();
+    ui.sendDetails.scrollTop = 0;
+  }
+
+  function confirmSend() {
+    if (sending || busy || !ui.sendDialog.open) return;
+    if (!matchesPreview() || ui.sendDate.textContent !== ui.businessDateInput.value ||
+        ui.sendText.textContent !== (delivery.correction ? "【訂正版】\n" : "") + activeReport) {
+      closeSend();
+      savedPreview = null;
+      dateChanged(false);
+      return;
+    }
+    var request = { businessDate: ui.sendDate.textContent, snapshot: snapshot, confirmation: delivery.confirmation };
+    ++requestId;
+    savedPreview = null;
+    sending = true;
+    ui.sendConfirm.disabled = ui.sendCancel.disabled = ui.sendButton.disabled = true;
+    ui.sendConfirm.textContent = "送信中";
+    sendState("送信中");
+    function finish(result) {
+      if (!sending || timer === null) return;
+      clearTimeout(timer);
+      timer = null;
+      sending = false;
+      ui.sendConfirm.disabled = ui.sendCancel.disabled = false;
+      ui.sendConfirm.textContent = "送信する";
+      closeSend();
+      if (result && result.status === "送信済み") { loadPreview(); return; }
+      var known = result && ["送信失敗", "再確認が必要", "送信結果要確認"].indexOf(result.status) >= 0;
+      clearReport("再読み込み待ち", known ? result.message : "送信結果を確認できません。再送せず、再読み込みしてマイチャットを確認してください。", false);
+      sendState(known ? result.status : "送信結果要確認");
+    }
+    var timer = setTimeout(function () { finish(null); }, 65000);
+    try {
+      google.script.run.withSuccessHandler(finish).withFailureHandler(function () { finish(null); }).sendChatworkReport(request);
+    } catch (_) { finish(null); }
+  }
+
+  ui.sendButton.addEventListener("click", openSend);
+  ui.sendCancel.addEventListener("click", closeSend);
+  ui.sendConfirm.addEventListener("click", confirmSend);
+  ui.sendDialog.addEventListener("cancel", function (event) { event.preventDefault(); closeSend(); });
+  ui.sendDialog.addEventListener("click", function (event) {
+    if (event.target !== ui.sendDialog) return;
+    var rect = ui.sendDialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSend();
+  });
+
+  function fallbackCopy(text) {
+    var field = document.createElement("textarea");
+    field.value = text;
+    field.readOnly = true;
+    field.setAttribute("aria-hidden", "true");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    function exactText(event) {
+      if (event.clipboardData) { event.clipboardData.setData("text/plain", text); event.preventDefault(); }
+    }
+    document.body.appendChild(field);
+    document.addEventListener("copy", exactText);
+    try {
+      field.focus(); field.select();
+      if (!document.execCommand("copy")) throw new Error("copy failed");
+    } finally {
+      document.removeEventListener("copy", exactText);
+      field.remove();
+      ui.copyButton.focus();
+    }
+  }
+
+  async function copyReport() {
+    if (ui.copyButton.disabled || !activeReport) return;
+    if (ui.reportText.textContent !== activeReport) {
+      clearReport("取得失敗", "表示内容を確認できません。再読み込みしてください。", false);
+      return;
+    }
+    var current = requestId;
+    var text = ui.reportText.textContent;
+    ui.copyButton.disabled = true;
+    clearCopyFeedback();
+    try {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("clipboard unavailable");
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        if (current !== requestId || activeReport !== text) return;
+        fallbackCopy(text);
+      }
+      if (current === requestId && activeReport === text) showCopyFeedback("コピーしました", true);
+    } catch (error) {
+      if (current === requestId) showCopyFeedback("コピーできませんでした。ブラウザーの設定を確認して、もう一度お試しください。", false);
+    } finally {
+      if (current === requestId && activeReport === text) ui.copyButton.disabled = false;
+    }
+  }
+
+  ui.reloadButton.addEventListener("click", loadPreview);
+  ui.recalculateButton.addEventListener("click", recalculate);
+  var input = ui.businessDateInput;
+  input.addEventListener("pointerdown", function () { typing = false; });
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      typing = false;
+      dateChanged(true);
+    } else if (/^[0-9]$|^(Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key)) {
+      typing = true;
+      clearTimeout(dateTimer);
+    }
+  });
+  input.addEventListener("input", function () { dateChanged(false); });
+  input.addEventListener("change", function () { dateChanged(!typing); });
+  input.addEventListener("blur", function () {
+    if (typing) {
+      typing = false;
+      dateChanged(true);
+    }
+  });
+  ui.copyButton.addEventListener("click", copyReport);
+  // 戻る操作でページの実行状態が復元された場合も、保存済み画面をそのまま使わない。
+  window.addEventListener("pageshow", function (event) { if (event.persisted) { busy = false; loadPreview(); } });
+  loadPreview();
+})();
+</script>
+  <script>
+/* 登録画面とGASの共通規則。既存の回答照合は正規化だけを使用する。 */
+var SalonAccountInput = (function () {
+  "use strict";
+  function normalizeEmail(value) { return typeof value === "string" ? value.trim().toLowerCase() : ""; }
+
+  function validateChange(request, stores) {
+    if (!request || typeof request !== "object" || Array.isArray(request) ||
+        Object.keys(request).sort().join(",") !== "action,email,previousEmail,snapshot,storeId" ||
+        Object.keys(request).some(function (key) { return typeof request[key] !== "string"; }) ||
+        !["add", "edit", "remove"].includes(request.action) || !/^[a-f0-9]{64}$/.test(request.snapshot)) {
+      return "操作内容を確認できません。";
+    }
+    var store = stores.find(function (item) { return item.id === request.storeId; });
+    if (!store) return "指定された店舗がありません。";
+    var previous = request.previousEmail;
+    if (request.action === "add" ? previous !== "" :
+        !previous || store.emails.filter(function (email) { return email === previous; }).length !== 1) {
+      return "変更前の登録を一意に特定できません。店舗とメールアドレスを確認してください。";
+    }
+    if (request.action === "remove") return request.email === "" ? "" : "解除内容が不正です。";
+    var email = normalizeEmail(request.email);
+    if (!email) return "メールアドレスを入力してください。";
+    var parts = email.split("@");
+    if (email.length > 254 || parts.length !== 2 || parts[0].length > 64 ||
+        /[\x00-\x1f\x7f]/.test(request.email) || !/^[a-z0-9_][a-z0-9._%+'-]*$/.test(parts[0]) ||
+        parts[0].endsWith(".") || email.includes("..") || !parts[1].includes(".") ||
+        parts[1].split(".").some(function (label) { return !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label); })) {
+      return "メールアドレスの形式を確認してください。";
+    }
+    if (email === previous) return "変更前と異なるメールアドレスを入力してください。";
+    if (store.emails.includes(email)) return "この店舗に登録済みのメールアドレスです。";
+    if (stores.some(function (item) { return item.emails.includes(email); })) {
+      return "別の店舗に登録済みのメールアドレスです。";
+    }
+    return "";
+  }
+  return { normalizeEmail: normalizeEmail, validateChange: validateChange };
+})();
+if (typeof module === "object" && module.exports) module.exports = SalonAccountInput;
+</script>
+<script>
+(function () {
+  "use strict";
+  var el = function (id) { return document.getElementById(id); };
+  var dialog = el("accountDialog"), input = el("accountEmail"), list = el("storeList");
+  var stores = [], draft = null, busy = false, sequence = 0;
+  var pendingDraft = null;
+  var draftKey = "salon.accountDraft." + location.pathname;
+
+  function message(id, text, error) {
+    var node = el(id);
+    node.textContent = text;
+    node.hidden = !text;
+    node.setAttribute("data-error", String(!!error));
+  }
+
+  function selectPage(accounts, history, chatwork) {
+    if (draft || busy || el("historyDialog").open || el("historyTab").disabled) return;
+    if (el("cwDetail").open || el("cwConfirm").open) return;
+    var report = !accounts && !history && !chatwork;
+    el("chatworkPage").hidden = !chatwork;
+    el("chatworkTab").setAttribute("aria-pressed", String(!!chatwork));
+    if (chatwork) window.openChatwork();
+    var returning = report && el("reportPage").hidden;
+    el("reportPage").hidden = !report;
+    el("historyPage").hidden = !history;
+    el("historyTab").setAttribute("aria-pressed", String(!!history));
+    el("accountPage").hidden = !accounts;
+    el("accountTab").setAttribute("aria-pressed", String(accounts));
+    el("reportTab").setAttribute("aria-pressed", String(report));
+    if (returning) window.reloadSalonReport();
+    if (history) window.openSalonHistory();
+    if (accounts) reload(false);
+  }
+
+  function setBusy(value) {
+    busy = value;
+    ["accountReload", "chatworkTab", "reportTab", "accountTab", "historyTab", "accountSave", "accountBack", "accountCancel", "accountConfirm", "accountRefresh"]
+      .forEach(function (id) { el(id).disabled = value; });
+  }
+
+  // 同じ通信で成功・失敗・タイムアウトを一度だけ処理。保存は自動再送しない。
+  function call(request, success, failure) {
+    var current = ++sequence;
+    setBusy(true);
+    var timer = setTimeout(function () { finish(failure); }, 35000);
+    function finish(callback, result) {
+      if (current !== sequence) return;
+      ++sequence;
+      clearTimeout(timer);
+      setBusy(false);
+      callback(result);
+    }
+    try {
+      var runner = google.script.run.withSuccessHandler(function (data) { finish(success, data); })
+        .withFailureHandler(function () { finish(failure); });
+      if (request) runner.saveStoreAccount(request);
+      else runner.getStoreAccounts();
+    } catch (error) { finish(failure); }
+  }
+
+  function add(parent, tag, text, style) {
+    var node = document.createElement(tag);
+    node.textContent = text;
+    if (style) node.className = style;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function renderStore(store) {
+    var row = add(list, "section", "", "store-row");
+    add(row, "h3", store.name);
+    var emails = add(row, "div", "", "emails");
+    function action(parent, kind, label, email) {
+      var button = add(parent, "button", label, kind);
+      button.type = "button";
+      button.setAttribute("aria-label", store.name + " " + (email ? email + " " : "") + label);
+      button.addEventListener("click", function () { begin(store, kind, email); });
+    }
+    if (!store.emails.length) add(emails, "span", "未登録", "unregistered");
+    store.emails.forEach(function (email) {
+      var line = add(emails, "div", "", "email-row");
+      add(line, "span", email);
+      action(line, "edit", "編集", email);
+      action(line, "remove", "解除", email);
+    });
+    action(row, "add", "＋ 登録", "");
+  }
+
+  function reload(saved) {
+    if (busy || draft) return;
+    list.replaceChildren();
+    stores = [];
+    message("accountNotice", saved ? "保存しました。最新の一覧を取得中です。" : "店舗一覧を取得中です。");
+    function failed() {
+      message("accountNotice", saved ? "保存は完了しました。最新の一覧を取得できません。再読み込みしてください。"
+        : "店舗一覧を取得できません。シートの設定や通信を確認して再読み込みしてください。", true);
+    }
+    call(null, function (result) {
+      if (!Array.isArray(result) || result.length !== 12 || new Set(result.map(function (s) { return s && s.id; })).size !== 12 ||
+          result.some(function (s) { return !s || typeof s.id !== "string" || !s.id || typeof s.name !== "string" ||
+            !s.name || typeof s.snapshot !== "string" || !/^[a-f0-9]{64}$/.test(s.snapshot) ||
+            !Array.isArray(s.emails) || s.emails.some(function (v) { return typeof v !== "string" || !v; }); })) {
+        failed(); return;
+      }
+      stores = result;
+      stores.forEach(renderStore);
+      message("accountNotice", saved ? "保存しました。" : "");
+      if (!saved) restoreDraft();
+    }, failed);
+  }
+
+  function stage(confirming, error) {
+    var removing = draft.action === "remove";
+    var verb = { add: "登録", edit: "変更", remove: "解除" }[draft.action];
+    el("dialogTitle").textContent = "アカウントの" + verb + (confirming ? "確認" : "");
+    el("accountDiff").hidden = !confirming && draft.action === "add";
+    el("oldEmail").textContent = draft.previousEmail || "新規追加";
+    el("newLine").hidden = !confirming;
+    el("newEmail").textContent = removing ? "このアカウントを解除" : draft.email;
+    el("emailEditor").hidden = confirming;
+    el("accountBack").hidden = !confirming || removing;
+    el("accountConfirm").hidden = confirming;
+    el("accountRefresh").hidden = true;
+    el("accountSave").hidden = !confirming;
+    el("accountSave").textContent = removing ? "解除する" : "保存する";
+    el("accountSave").className = removing ? "primary remove" : "primary";
+    message("accountError", error || "", true);
+    if (!dialog.open) dialog.showModal();
+    if (confirming) el("accountCancel").focus();
+    else input.focus();
+  }
+
+  function begin(store, action, previousEmail) {
+    if (busy || draft) return;
+    draft = { action: action, storeId: store.id, previousEmail: previousEmail, email: "", snapshot: store.snapshot };
+    el("dialogStore").textContent = store.name;
+    input.value = action === "edit" ? previousEmail : "";
+    stage(action === "remove");
+  }
+
+  function closeEditor() {
+    if (busy) return;
+    draft = null;
+    input.value = "";
+    dialog.close();
+    try { sessionStorage.removeItem(draftKey); } catch (error) { /* ストレージ制限時は離脱確認だけを使う。 */ }
+  }
+
+  function confirmChange() {
+    if (busy || !draft || draft.action === "remove") return;
+    draft.email = input.value;
+    var error = SalonAccountInput.validateChange(draft, stores);
+    if (error) { stage(false, error); return; }
+    draft.email = SalonAccountInput.normalizeEmail(input.value);
+    stage(true);
+  }
+
+  function save() {
+    if (busy || !draft || el("accountSave").hidden || el("accountSave").disabled) return;
+    var error = SalonAccountInput.validateChange(draft, stores);
+    if (error) { message("accountError", error, true); return; }
+    el("accountSave").textContent = "保存中…";
+    function failed(result) {
+      var uncertain = !result || result.saved !== false || result.uncertain || result.conflict;
+      stage(true, result && result.message || "通信が途切れ、保存結果を確認できません。最新の一覧を確認してください。");
+      if (uncertain) {
+        el("accountSave").hidden = true;
+        el("accountBack").hidden = true;
+        el("accountRefresh").hidden = false;
+      }
+    }
+    call(draft, function (result) {
+      if (!result || result.saved !== true) { failed(result); return; }
+      closeEditor();
+      reload(true);
+    }, function () { failed(null); });
+  }
+
+  // 再読み込みを選んだ場合も同じタブで入力を復元。古い確認や保存操作は復元しない。
+  function restoreDraft() {
+    var saved = pendingDraft;
+    pendingDraft = null;
+    if (!saved) {
+      try { saved = JSON.parse(sessionStorage.getItem(draftKey)); } catch (error) { return; }
+    }
+    if (!saved || !["add", "edit"].includes(saved.action) || typeof saved.value !== "string") return;
+    var store = stores.find(function (item) { return item.id === saved.storeId; });
+    if (!store || store.snapshot !== saved.snapshot ||
+        (saved.action === "edit" && !store.emails.includes(saved.previousEmail))) {
+      message("accountNotice", "一覧が更新されています。前回の入力：" + saved.value + "（自動で再送していません）", true);
+      try { sessionStorage.removeItem(draftKey); } catch (error) { /* 一時保存が利用できない場合 */ }
+      return;
+    }
+    begin(store, saved.action, saved.previousEmail);
+    input.value = saved.value;
+  }
+
+  el("chatworkTab").addEventListener("click", function () { selectPage(false, false, true); });
+  el("reportTab").addEventListener("click", function () { selectPage(false); });
+  el("historyTab").addEventListener("click", function () { selectPage(false, true); });
+  el("accountTab").addEventListener("click", function () { selectPage(true); });
+  el("accountReload").addEventListener("click", function () { reload(false); });
+  el("accountCancel").addEventListener("click", closeEditor);
+  dialog.addEventListener("cancel", function (event) { event.preventDefault(); closeEditor(); });
+  el("accountBack").addEventListener("click", function () { if (!busy && !el("accountBack").hidden) stage(false); });
+  el("accountRefresh").addEventListener("click", function () {
+    if (busy || !draft || el("accountRefresh").hidden) return;
+    if (draft.action !== "remove") pendingDraft = Object.assign({}, draft, { value: input.value });
+    closeEditor();
+    reload(false);
+  });
+  el("accountConfirm").addEventListener("click", confirmChange);
+  el("accountSave").addEventListener("click", save);
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); confirmChange(); }
+  });
+  window.addEventListener("beforeunload", function (event) {
+    if (draft) { event.preventDefault(); event.returnValue = true; }
+  });
+  window.addEventListener("pagehide", function () {
+    var current = draft && draft.action !== "remove" ? Object.assign({}, draft, { value: input.value }) : pendingDraft;
+    if (!current) return;
+    try { sessionStorage.setItem(draftKey, JSON.stringify(current)); }
+    catch (error) { /* 保存領域が使えない場合も送信はしない。 */ }
+  });
+})();
+</script>
+  <script>
+(function () {
+  "use strict";
+  var el = function (id) { return document.getElementById(id); };
+  var dialog = el("historyDialog"), body = el("historyBody"), table = el("historyTable");
+  var tip = el("historyNote");
+  var end = el("historyEnd"), filter = el("historyFilter"), store = el("historyStore");
+  var data, detail, pending, busy = false, fromAlerts = false;
+  var detailVisible = false, backdropPress = null;
+  var number = function (n) { return typeof n === "number" ? n.toLocaleString("ja-JP") : String(n); };
+  function add(parent, tag, text, style) {
+    var node = document.createElement(tag);
+    node.textContent = text;
+    if (style) node.className = style;
+    parent.appendChild(node);
+    return node;
+  }
+  function button(parent, label, fn, style) {
+    var node = add(parent, "button", label, style);
+    node.type = "button";
+    node.addEventListener("click", function () { if (!busy) fn(); });
+    return node;
+  }
+  function notice(id, text) {
+    el(id).textContent = text;
+    el(id).hidden = !text;
+  }
+  function call(write, request, success, failure) {
+    if (busy) return;
+    hideNote();
+    busy = true;
+    var controls = ["previousWeek","nextWeek","recentWeek","historyEnd","historyStore","historyFilter",
+      "historyReload","csvOpen","csvCancel","csvDownload","csvStore","csvFormat","csvPeriod",
+      "showAlerts","historyClose","historySave","dateCancel","historyBack","alertDate","historyTab","accountTab","reportTab","chatworkTab"];
+    controls.forEach(function (id) { el(id).disabled = true; });
+    var done = false;
+    function finish(fn, value) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      busy = false;
+      controls.forEach(function (id) { el(id).disabled = false; });
+      fn(value);
+    }
+    var timer = setTimeout(function () { finish(failure); }, 35000);
+    try {
+      var runner = google.script.run.withSuccessHandler(function (value) { finish(success, value); })
+        .withFailureHandler(function () { finish(failure); });
+      if (write === "csv") runner.exportHistoryCsv(request);
+      else if (write === "plan") runner.previewBusinessDateChange(request);
+      else if (write === "move") runner.saveBusinessDateChange(request);
+      else if (write) runner.setResponseCancellation(request);
+      else runner.getResponseHistory(request);
+    } catch (error) { finish(failure); }
+  }
+  var csvDialog = el("csvDialog"), csvStart = el("csvStart"), csvEnd = el("csvEnd");
+  function csvPeriod() {
+    var period = el("csvPeriod").value;
+    notice("csvNotice", "");
+    csvStart.disabled = csvEnd.disabled = period !== "custom";
+    if (period === "custom") return;
+    if (period === "week") {
+      csvStart.value = data.days[6].date;
+      csvEnd.value = data.days[0].date;
+      return;
+    }
+    var today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    var first = today.slice(0, 7) + "-01";
+    var last = new Date(Date.parse(first + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+    csvStart.value = period === "month" ? first : last.slice(0, 7) + "-01";
+    csvEnd.value = period === "month" ? today : last;
+  }
+  function csvValid(date) {
+    var value = new Date(date + "T00:00:00Z");
+    return date >= "0001-01-01" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(value.getTime()) && value.toISOString().slice(0, 10) === date;
+  }
+  el("csvOpen").addEventListener("click", function () {
+    if (busy || !data || csvDialog.open) return;
+    hideNote();
+    el("csvFormat").value = "店舗別明細";
+    el("csvPeriod").value = "week";
+    var list = el("csvStore");
+    list.replaceChildren();
+    add(list, "option", "全店舗").value = "";
+    data.stores.forEach(function (s) { add(list, "option", shortName(s)).value = s.id; });
+    list.value = store.value;
+    csvPeriod();
+    csvDialog.showModal();
+  });
+  el("csvPeriod").addEventListener("change", csvPeriod);
+  el("csvCancel").addEventListener("click", function () { if (!busy) csvDialog.close(); });
+  csvDialog.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); });
+  csvDialog.addEventListener("click", function (e) {
+    if (!busy && onBackdrop(e, csvDialog)) csvDialog.close();
+  });
+  el("csvDownload").addEventListener("click", function () {
+    if (busy || !csvDialog.open) return;
+    var request = { format:el("csvFormat").value, storeId:el("csvStore").value, start:csvStart.value, end:csvEnd.value };
+    if (!csvValid(request.start) || !csvValid(request.end) || request.start > request.end) {
+      notice("csvNotice", "開始日と終了日を確認してください。開始日は終了日以前の日付を指定してください。");
+      return;
+    }
+    csvStart.disabled = csvEnd.disabled = true;
+    notice("csvNotice", "CSVを作成中…");
+    function failed() {
+      csvPeriod();
+      notice("csvNotice", "CSVを作成できませんでした。期間と通信状況を確認してください。");
+    }
+    call("csv", request, function (file) {
+      csvPeriod();
+      if (!file || (!file.csv && !file.message)) return failed();
+      if (file.csv) {
+        var link = document.createElement("a");
+        try {
+          link.href = URL.createObjectURL(new Blob([file.csv], {type:"text/csv;charset=utf-8"}));
+          link.download = file.filename;
+          document.body.appendChild(link);
+          link.click();
+        } catch (error) { return failed(); }
+        finally {
+          link.remove();
+          if (link.href) setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+        }
+      }
+      if (file.message) notice("csvNotice", file.message);
+      else csvDialog.close();
+    }, failed);
+  });
+
+  function shortName(s) {
+    var name = s.name.replace(/^サロンこもれび\s*/, "");
+    return name && data.stores.filter(function (x) { return x.name.endsWith(name); }).length === 1 ? name : s.name;
+  }
+  function dayLabel(date) {
+    var day = new Date(date + "T00:00:00Z");
+    return (day.getUTCMonth() + 1) + "/" + day.getUTCDate() + "(" + "日月火水木金土"[day.getUTCDay()] + ")";
+  }
+  function move(n) {
+    if (busy || !data) return;
+    var date = new Date(Date.parse(data.days[0].date + "T00:00:00Z") + n * 86400000);
+    load(date.toISOString().slice(0, 10));
+  }
+  function cellState(c) {
+    if (!c || !Number.isSafeInteger(c.count) || typeof c.warning !== "boolean") return "invalid";
+    if (c.state === "submitted" && c.count > 0 && Number.isSafeInteger(c.sales) && c.sales >= 0) {
+      return c.warning ? "flagged" : "submitted";
+    }
+    if (c.sales == null && !c.warning) {
+      if (c.state === "missing" && c.count === 0) return "missing";
+      if (c.state === "cancelled" && c.count > 0) return "cancelled";
+    }
+    return "invalid";
+  }
+  function hideNote() {
+    tip.hidden = true;
+    tip.textContent = "";
+  }
+  function markNote(cell, text) {
+    cell.setAttribute("data-has-note", "");
+    cell.addEventListener("pointerenter", function (event) {
+      if (event.pointerType !== "mouse" || busy || dialog.open) return;
+      var rect = cell.getBoundingClientRect(), viewport = document.documentElement;
+      var below = viewport.clientHeight - rect.bottom;
+      tip.textContent = text;
+      tip.style.maxHeight = Math.max(rect.top, below) - 8 + "px";
+      tip.hidden = false;
+      tip.scrollTop = 0;
+      tip.style.left = Math.max(8, Math.min(rect.left, viewport.clientWidth - tip.offsetWidth - 8)) + "px";
+      tip.style.top = (below >= rect.top ? rect.bottom : rect.top - tip.offsetHeight) + "px";
+      // 長文のときだけ吹き出し内で続きをスクロールできるようにする。
+      tip.style.pointerEvents = tip.scrollHeight > tip.clientHeight ? "auto" : "none";
+    });
+    cell.addEventListener("pointerleave", function (event) {
+      if (event.relatedTarget !== tip) hideNote();
+    });
+  }
+  function draw() {
+    hideNote();
+    if (!data) return;
+    table.replaceChildren();
+    var days = data.days;
+    var head = add(add(table, "thead", ""), "tr", "");
+    add(head, "th", "店舗名");
+    days.forEach(function (d) { add(head, "th", dayLabel(d.date)).scope = "col"; });
+    var rows = add(table, "tbody", ""), count = 0;
+    data.stores.forEach(function (s, i) {
+      if (store.value && s.id !== store.value) return;
+      var states = days.map(function (d) { return cellState(d.cells[i]); });
+      if (filter.value === "missing" && !states.includes("missing") && !states.includes("cancelled")) return;
+      if (filter.value === "warning" && !states.includes("flagged")) return;
+      count++;
+      var row = add(rows, "tr", "");
+      add(row, "th", shortName(s)).scope = "row";
+      days.forEach(function (d, j) {
+        var c = d.cells[i], style = states[j];
+        if (style === "invalid") {
+          add(row, "td", "データ異常", style);
+          return;
+        }
+        var missing = style === "missing" || style === "cancelled";
+        var label = missing ? (style === "cancelled" ? "除外済み" : "未提出") :
+          (c.warning ? "⚠ " : "") + number(c.sales) + (c.count > 1 ? " ↺" : "");
+        var cell = add(row, "td", "", style);
+        var action = button(cell, label, function () { openDetail(s.id, d.date, false); });
+        if (c.dateAdjusted) action.setAttribute("data-adjusted", "");
+        var note = d.notes && d.notes[s.id];
+        var hasNote = !missing && typeof note === "string" && note.trim() !== "";
+        if (hasNote) markNote(cell, s.name + "　営業日 " + d.date + "\n" + note);
+        action.setAttribute("aria-label", s.name + " " + d.date + " " + (c.dateAdjusted ? "営業日訂正済み " : "") + (missing ? label :
+          "提出済み " + number(c.sales) + "円" + (c.warning ? " 営業日要確認" : "") + (c.count > 1 ? " 訂正履歴あり" : "") +
+          (hasNote ? " 連絡事項あり" : "")));
+      });
+    });
+    el("historyScope").textContent = "表示 " + count + "/12店舗" + (store.value || filter.value ? "（絞り込み中）" : "") +
+      "　合計は全12店舗対象";
+    var foot = add(table, "tfoot", "");
+    [["提出店舗数","submitted"],["売上合計","salesYen"],["来店客数","visitors"],["当日キャンセル","sameDayCancellations"]].forEach(function (pair) {
+      var tr = add(foot, "tr", "");
+      add(tr, "th", pair[0]).scope = "row";
+      days.forEach(function (d) {
+        if (pair[1] === "submitted") add(tr, "td", d.submitted + "/12", d.submitted < 12 ? "missing" : "");
+        else add(tr, "td", number(d.totals[pair[1]]));
+      });
+    });
+  }
+  function load(date, updated) {
+    if (busy) return;
+    var scroll = el("historyScroll"), left = scroll.scrollLeft, top = scroll.scrollTop;
+    var same = data && data.days[0].date === date;
+    notice("historyNotice", "履歴を取得中…");
+    call(false, { end: date }, function (result) {
+      data = result;
+      end.value = data.days[0].date;
+      el("period").textContent = data.days[6].date + " 〜 " + end.value;
+      var previous = store.value;
+      store.replaceChildren();
+      add(store, "option", "全店舗").value = "";
+      data.stores.forEach(function (s) { add(store, "option", shortName(s)).value = s.id; });
+      store.value = previous;
+      var warnings = data.alerts.filter(function (a) { return a.warning && !a.cancelled; }).length;
+      el("showAlerts").textContent = "全期間の要確認 " + data.alerts.length + "件（営業日 " + warnings + "件）";
+      draw();
+      scroll.scrollLeft = same ? left : 0;
+      scroll.scrollTop = same ? top : 0;
+      notice("historyNotice", updated ? updated.message : "");
+      if (updated) openDetail(detail.storeId, updated.movedTo || detail.date, fromAlerts, updated);
+    }, function () {
+      data = null;
+      el("csvOpen").disabled = true;
+      table.replaceChildren();
+      el("period").textContent = el("historyScope").textContent = "";
+      el("showAlerts").textContent = "全期間の要確認";
+      if (dialog.open) dialog.close();
+      notice("historyNotice", (updated ? updated.message : "") + "履歴を取得できません。再読み込みしてください。");
+    });
+  }
+  function panel(title, back, save, dateMode) {
+    editing = null;
+    el("historyClose").hidden = !!dateMode;
+    el("dateCancel").hidden = !dateMode;
+    el("historySave").disabled = false;
+    detailVisible = false;
+    backdropPress = null;
+    el("historyTitle").textContent = title;
+    body.replaceChildren();
+    dialog.scrollTop = 0;
+    el("historyBack").hidden = !back;
+    el("historySave").hidden = !save;
+    el("alertDateLabel").hidden = true;
+    notice("historyError", "");
+    el("historyResult").replaceChildren();
+    notice("historyResult", "");
+    if (!dialog.open) dialog.showModal();
+  }
+  function nameOf(id) {
+    return id ? data.stores.find(function (s) { return s.id === id; }).name : "店舗未確定（集計対象外）";
+  }
+  function alerts() {
+    if (busy || !data) return;
+    pending = null;
+    panel("全期間の要確認", false, false);
+    el("alertDateLabel").hidden = false;
+    var list = data.alerts.filter(function (a) { return !el("alertDate").value || a.time.slice(0, 10) === el("alertDate").value; });
+    if (!list.length) add(body, "p", "該当する回答はありません。");
+    list.forEach(function (a) {
+      button(body, (a.warning ? "⚠ 営業日要確認 " : "") + nameOf(a.storeId) + (a.cancelled ? " 除外済み" : "") +
+        "　回答日時 " + a.time + " ／ 営業日 " + (a.date || "未入力"), function () { openDetail(a.storeId, a.date, true); }, "alert-row");
+    });
+  }
+  function openDetail(id, date, alertsMode, updated) {
+    if (busy) return;
+    fromAlerts = alertsMode;
+    pending = null;
+    panel("回答詳細を取得中…", false, false);
+    call(false, { storeId: id, date: date }, function (value) {
+      detail = value;
+      renderDetail();
+      if (updated && updated.days) showDateResult(updated);
+      else if (updated) notice("historyResult", updated.message);
+    },
+      function () { panel("回答詳細", false, false); notice("historyError", (updated ? updated.message : "") + "詳細を取得できません。一覧を再読み込みしてください。"); });
+  }
+  function title() { return nameOf(detail.storeId) + "　営業日 " + (detail.date || "未入力"); }
+  function renderDetail() {
+    pending = null;
+    panel(title(), fromAlerts, false);
+    detailVisible = true;
+    if (!detail.records.length) add(body, "p", "この店舗・営業日の回答はありません。");
+    detail.records.forEach(function (r) {
+      var section = add(body, "article", "");
+      var state = r.cancelledAt ? "除外済み" : r.review ? "要確認・集計対象外" : r.selected ? "集計対象" : "訂正前";
+      if (r.compared && !r.cancelledAt) state = r.selected ? "集計対象（本部選択）" : "比較で非採用";
+      add(section, "strong", state + (r.warning ? "　⚠ 営業日要確認" : ""), r.selected ? "submitted" : "cancelled");
+      if (r.warningReason) add(section, "p", r.warningReason, "warning");
+      add(section, "p", "回答日時（日本時間） " + r.time + "\n" + (r.email || "メール記録なし"));
+      add(section, "p", "売上 " + number(r.salesYen) + "円　来店 " + number(r.visitors) + "人　当日キャンセル " + number(r.sameDayCancellations) + "件");
+      add(section, "p", "連絡事項　" + (r.notes || "なし"));
+      if (r.review) add(section, "p", "要確認・集計対象外　" + r.reason);
+      if (r.cancelledAt) add(section, "p", "除外日時 " + r.cancelledAt);
+      dateDetails(section, r);
+      button(section, r.cancelledAt ? "集計に戻す" : "集計から除外", function () { confirmRecord(r); });
+    });
+  }
+  function dateDetails(section, r) {
+    if (r.dateLog && r.dateLog.length) {
+      add(section, "p", (r.dateStack.length ? "◆ 営業日訂正済み　" : "") +
+        "元の営業日 " + r.originalDate + "　現在 " + r.businessDate);
+      var log = add(section, "details", "");
+      add(log, "summary", "営業日訂正履歴（" + r.dateLog.length + "件）");
+      r.dateLog.slice().reverse().forEach(function (v) {
+        add(log, "p", v.at + "　" + v.action + "\n" + v.from + " → " + v.to +
+          (v.choice ? "\n" + v.choice : "") + (v.reason ? "\n理由　" + v.reason : ""));
+      });
+    }
+    if (r.review) return;
+    button(section, "営業日を訂正", function () { editDate(r, false); });
+    if (r.dateStack && r.dateStack.length) {
+      button(section, "営業日訂正を取り消す", function () { editDate(r, true); });
+    }
+  }
+  var editing;
+  function dateSubject(r) {
+    add(body, "strong", nameOf(detail.storeId));
+    add(body, "p", "対象回答　" + r.time + "（日本時間）\n" + (r.email || "メール記録なし") +
+      "　売上 " + number(r.salesYen) + "円\n変更前　" + detail.date);
+    if (r.cancelledAt) add(body, "p", "除外済みのため、移動後も集計対象外です。", "notice");
+  }
+  function editDate(r, undo, draft) {
+    panel(undo ? "営業日訂正を取り消す" : "営業日を訂正", false, true, true);
+    detailVisible = true;
+    dateSubject(r);
+    var date = add(add(body, "label", "変更後の営業日"), "input", "");
+    date.type = "date";
+    date.value = undo ? r.dateStack[r.dateStack.length - 1].from : draft ? draft.to : "";
+    date.disabled = undo;
+    var reason = add(add(body, "label", "理由（任意）"), "textarea", "");
+    reason.rows = 2;
+    reason.maxLength = 1000;
+    reason.value = draft ? draft.reason : "";
+    editing = {record:r, undo:undo, date:date, reason:reason};
+    el("historySave").textContent = "訂正内容を確認";
+    el("historySave").className = "primary";
+  }
+  function checkDate() {
+    var edit = editing, to = edit.date.value;
+    var d = new Date(to + "T00:00:00Z");
+    if (to.slice(0,4) === "0000" || !/^\d{4}-\d{2}-\d{2}$/.test(to) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== to || to === detail.date) {
+      notice("historyError", "変更前とは異なる実在の営業日を選択してください。");
+      return;
+    }
+    var request = {storeId:detail.storeId, date:detail.date, snapshot:detail.snapshot, id:edit.record.id,
+      to:to, undo:edit.undo, reason:edit.reason.value};
+    edit.date.disabled = edit.reason.disabled = true;
+    call("plan", request, function (plan) {
+      edit.request = request;
+      edit.plan = plan;
+      confirmDate(edit);
+    }, function () {
+      edit.date.disabled = edit.undo;
+      edit.reason.disabled = false;
+      notice("historyError", "訂正内容を確認できません。入力を確認し、回答が更新された場合は詳細を開き直してください。");
+    });
+  }
+  function dateNotice(result, request) {
+    var store = data.stores.find(function (s) { return s.id === request.storeId; });
+    var name = shortName(store);
+    var operation = request.undo ? "営業日の訂正を取り消しました" : "営業日を訂正しました";
+    result.heading = operation + "（" + name + "）";
+    result.message = name + "の" + operation + "。" + shortDate(request.date) + " → " + shortDate(request.to);
+    result.days.forEach(function (day) {
+      if (/要確認|失敗|設定不備|送信中|内容変更/.test(day.status)) {
+        result.message += "　⚠ " + shortDate(day.date) + " " + day.status;
+      }
+    });
+  }
+  function showDateResult(result) {
+    var box = el("historyResult");
+    add(box, "strong", result.heading);
+    var table = add(box, "table", "", "date-result");
+    var head = add(add(table, "thead", ""), "tr", "");
+    ["区分","営業日","集計対象","Chatwork"].forEach(function (text) { add(head, "th", text).scope = "col"; });
+    var rows = add(table, "tbody", "");
+    result.days.forEach(function (day, i) {
+      var row = add(rows, "tr", "");
+      add(row, "th", i ? "訂正先" : "訂正元").scope = "row";
+      add(row, "td", shortDate(day.date));
+      add(row, "td", salesText(day));
+      statusBadge(add(row, "td", ""), day.status);
+    });
+    box.hidden = false;
+  }
+
+  function dateTable(parent, caption, left, right) {
+    var table = add(parent, "table", "", "date-table");
+    add(table, "caption", caption);
+    var head = add(add(table, "thead", ""), "tr", "", "date-compare");
+    ["項目",left,right].forEach(function (text) { add(head, "th", text).scope = "col"; });
+    return table;
+  }
+  function dateRow(group, label) {
+    var row = add(group, "tr", "", "date-compare");
+    add(row, "th", label).scope = "row";
+    return row;
+  }
+  function compareAnswers(current, edit, onSelect) {
+    var moving = edit.record;
+    var table = dateTable(body, "回答の比較", "既存回答（集計対象）", "訂正する回答");
+    var rows = add(table, "tbody", "");
+    [["回答日時","time"], ["売上金額","salesYen","円"], ["来店客数","visitors","人"],
+      ["当日キャンセル","sameDayCancellations","件"], ["回答アカウント","email"], ["連絡事項","notes"]]
+      .forEach(function (field) {
+        var row = dateRow(rows, field[0]);
+        var key = field[1], changed = field[2] && current[key] !== moving[key];
+        [current,moving].forEach(function (r) {
+          add(row, "td", field[2] ? number(r[key]) + field[2] : r[key] || "なし", changed ? "different" : "");
+        });
+      });
+    var choice = dateRow(rows, "採用する回答");
+    [current,moving].forEach(function (record, i) {
+      var label = add(add(choice, "td", ""), "label", "", "date-option");
+      var radio = add(label, "input", "");
+      radio.type = "radio";
+      radio.name = "dateWinner";
+      radio.checked = false;
+      radio.value = record.id;
+      add(label, "span", i ? "訂正する回答を採用" : "既存回答を採用");
+      radio.addEventListener("change", function () {
+        if (busy || !radio.checked) return;
+        var option = edit.plan.options.find(function (v) { return v.choice === record.id; });
+        table.setAttribute("data-selected", i ? "moving" : "existing");
+        onSelect(option);
+      });
+    });
+  }
+
+  function salesText(day) {
+    return day.selected ? number(day.selected.sales) + "円" : "未提出";
+  }
+  function statusBadge(parent, status) {
+    var badge = add(parent, "span", status, "date-status");
+    badge.setAttribute("data-status", status.split(" ")[0]);
+  }
+  function shortDate(date) { return date.slice(5).replace("-", "/"); }
+  function showImpact(parent, before, after) {
+    parent.replaceChildren();
+    var table = dateTable(parent, "訂正による集計への影響",
+      "訂正元 " + shortDate(after[0].date), "訂正先 " + shortDate(after[1].date));
+    var group = add(table, "tbody", "");
+    var metrics = [
+      ["対象店舗の売上", function (d) { return d.selected ? salesText(d) : "未提出（集計対象なし）"; }],
+      ["提出店舗数", function (d) { return d.submitted + "/" + data.stores.length + "店舗"; }],
+      ["全店売上合計", function (d) { return number(d.totals.salesYen) + "円"; }],
+      ["来店客数", function (d) { return number(d.totals.visitors) + "人"; }],
+      ["当日キャンセル", function (d) { return number(d.totals.sameDayCancellations) + "件"; }]
+    ];
+    metrics.forEach(function (metric, index) {
+      var row = dateRow(group, metric[0]);
+      after.forEach(function (day, i) {
+        var old = metric[1](before[i]), next = metric[1](day);
+        var cell = add(row, "td", "");
+        if (old !== next) {
+          add(cell, "span", old + " → ", "date-before");
+          add(cell, "b", next, "date-after");
+        } else add(cell, "span", next);
+        if (index !== 0) return;
+        var prev = before[i].selected, item = day.selected;
+        if (!item) return;
+        if (prev && prev.id === item.id) add(cell, "small", "集計対象は変更なし", "date-explanation");
+        else add(cell, "small", (!i && prev ? "以前の回答を再採用" : "採用") + "　" + item.time, "date-explanation");
+      });
+    });
+    var chat = dateRow(group, "Chatwork");
+    after.forEach(function (day, i) {
+      var cell = add(chat, "td", "");
+      if (before[i].status !== day.status) add(cell, "span", before[i].status + " → ", "date-before");
+      statusBadge(cell, day.status);
+      if (day.sent && day.digest !== before[i].digest) {
+        add(cell, "small", "送信済みの日報に影響します。" +
+          (day.changed && day.status !== "送信後に内容変更あり" ? "（送信後に内容変更あり）" : ""), "date-alert");
+      }
+    });
+  }
+
+  function confirmDate(edit) {
+    var plan = edit.plan, r = edit.record;
+    panel(edit.undo ? "営業日訂正の取り消しを確認" : "営業日訂正の確認", !edit.undo, true, true);
+    detailVisible = true;
+    editing = edit;
+    var header = add(body, "div", "", "date-heading");
+    add(header, "h3", nameOf(detail.storeId));
+    add(header, "b", detail.date.replace(/-/g, "/") + " → " + edit.request.to.replace(/-/g, "/"));
+    add(body, "p", "対象回答　" + r.time + "（日本時間）　" + (r.email || "メール記録なし") + "　" + number(r.salesYen) + "円");
+    if (edit.request.reason) add(body, "p", "訂正理由　" + edit.request.reason);
+    if (r.cancelledAt) add(body, "p", "除外済みのため、移動後も集計対象外です。", "notice");
+    if (plan.future || plan.warning) add(body, "p", (plan.future ? "本日（日本時間）より未来の営業日です。日付を確認してください。\n" : "") + plan.warning, "warning");
+    var save = el("historySave");
+    save.className = "primary";
+    save.textContent = edit.undo ? "訂正を取り消す" : "訂正する";
+    var existing = plan.records.find(function (v) { return v.selected; });
+    var compare = plan.options.length > 1;
+    var impact;
+    save.disabled = compare;
+    if (compare) {
+      compareAnswers(existing, edit, function (option) {
+        edit.option = option;
+        showImpact(impact, plan.before, option.after);
+        save.disabled = false;
+      });
+      add(body, "p", "採用する回答を選択してください。どちらを選んでも営業日は移動し、両方の回答が残ります。", "date-hint");
+    } else edit.option = plan.options[0];
+    var others = plan.records.filter(function (v) { return !compare || !v.selected; });
+    if (others.length) {
+      var info = add(body, "details", "");
+      add(info, "summary", "訂正先の" + (compare ? "その他の" : "") + "回答履歴（" + others.length + "件）");
+      others.forEach(function (v) {
+        add(info, "p", v.time + "　" + (v.cancelledAt ? "除外済み" : v.selected ? "集計対象" : "非採用") +
+          "\n" + number(v.salesYen) + "円　" + v.visitors + "人　当日キャンセル" + v.sameDayCancellations +
+          "件\n" + (v.email || "メール記録なし") + "\n" + (v.notes || "連絡事項なし"));
+      });
+    }
+    impact = add(body, "div", "");
+    impact.setAttribute("aria-live","polite");
+    if (edit.option) showImpact(impact, plan.before, edit.option.after);
+    add(body, "p", "元の回答は削除されません。Chatworkへの送信は行いません。");
+  }
+  function confirmRecord(r) {
+    pending = r;
+    var action = r.cancelledAt ? "集計に戻す" : "集計から除外";
+    panel(r.cancelledAt ? "集計に戻しますか？" : "集計から除外しますか？", true, true);
+    add(body, "strong", title());
+    add(body, "p", "回答日時（日本時間） " + r.time + "\n" + (r.email || "メール記録なし") +
+      "\n対象回答の売上 " + number(r.salesYen) + "円");
+    var before = detail.records.find(function (item) { return item.selected; });
+    // 採用の判定はサーバー側で実施済み。同額の別回答もIDで区別する。
+    var after = r.next && detail.records.find(function (item) { return item.id === r.next.id; });
+    function summary(item) {
+      if (r.review) return "要確認・集計対象外（計上なし）";
+      if (!item) return "未提出（集計対象なし）";
+      return "回答日時 " + item.time + (item.email ? "\n" + item.email : "") + "　売上 " + number(item.salesYen) + "円";
+    }
+    var effect;
+    if (r.review) effect = "店舗未確定のため、操作後も集計には含まれません。";
+    else if (!after) effect = "すべての回答が除外済みになり、未提出扱いになります。";
+    else if (before && before.id === after.id && (r.compared || before.compared)) effect = "本部の選択により、集計結果は変わりません。";
+    else if (before && before.id === after.id) effect = "より新しい有効な回答があるため、集計結果は変わりません。";
+    else if (r.choice || (before && before.choice) || after.choice) effect = "本部の採用指定と有効な回答に基づき、集計対象が変わります。";
+    else if (r.cancelledAt) effect = "元の回答日時に基づき、この回答が集計対象になります。";
+    else effect = "直前の有効な回答が集計対象になります。";
+    add(body, "p", "操作前の集計対象\n" + summary(before) + "\n\n操作後の集計対象\n" + summary(after) + "\n\n" + effect, "notice");
+    add(body, "p", "元のGoogleフォーム回答は削除されません。");
+    el("historySave").textContent = action;
+    el("historySave").className = r.cancelledAt ? "primary" : "primary cancel";
+  }
+  function save() {
+    if (busy || el("historySave").disabled) return;
+    var move = editing;
+    if (move && !move.plan) return checkDate();
+    if (move ? !move.option : !pending) return;
+    if (move) {
+      body.replaceChildren();
+      notice("historyResult", "訂正を保存中…");
+    }
+    var request = move ? Object.assign({},move.request,{confirmation:move.plan.confirmation, choice:move.option.choice}) : { storeId: detail.storeId, date: detail.date, id: pending.id, cancel: !pending.cancelledAt, snapshot: detail.snapshot };
+    function uncertain(message) {
+      pending = null;
+      panel("保存結果の確認", false, false);
+      data = null;
+      el("csvOpen").disabled = true;
+      table.replaceChildren();
+      el("historyScope").textContent = el("period").textContent = "";
+      el("showAlerts").textContent = "全期間の要確認";
+      notice("historyError", message);
+      notice("historyNotice", message);
+      window.reloadSalonReport();
+    }
+    window.invalidateSalonReport();
+    call(move ? "move" : true, request, function (result) {
+      if (!result.saved) { uncertain(result.message); return; }
+      pending = null;
+      if (move) {
+        result.movedTo = request.to;
+        if (result.days) dateNotice(result, request);
+      }
+      panel("保存しました", false, false);
+      window.reloadSalonReport();
+      load(end.value, result);
+    }, function () { uncertain("保存結果を確認できません。再送せず、閉じて再読み込みしてください。"); });
+  }
+  tip.addEventListener("pointerleave", hideNote);
+  el("historyScroll").addEventListener("scroll", hideNote);
+  window.addEventListener("scroll", hideNote);
+  window.addEventListener("resize", hideNote);
+  window.addEventListener("keydown", function (event) { if (event.key === "Escape") hideNote(); });
+  el("previousWeek").addEventListener("click", function () { move(-7); });
+  el("nextWeek").addEventListener("click", function () { move(7); });
+  el("recentWeek").addEventListener("click", function () { load(""); });
+  el("historyReload").addEventListener("click", function () { load(end.value); });
+  end.addEventListener("change", function () {
+    if (end.value) load(end.value);
+    else if (data) end.value = data.days[0].date;
+  });
+  store.addEventListener("change", draw);
+  filter.addEventListener("change", draw);
+  el("showAlerts").addEventListener("click", alerts);
+  el("alertDate").addEventListener("change", alerts);
+  el("dateCancel").addEventListener("click", function () { if (!busy) renderDetail(); });
+  el("historyBack").addEventListener("click", function () {
+    if (busy) return;
+    if (editing) editDate(editing.record, editing.undo, editing.request);
+    else if (pending) renderDetail();
+    else alerts();
+  });
+  el("historySave").addEventListener("click", function (event) {
+    // 入力と確定で同じボタンを使うため、確認直後のダブルクリックを引き継がない。
+    if (editing && event && event.detail > 1) return;
+    save();
+  });
+  function closeHistory() {
+    if (busy) return;
+    pending = null;
+    backdropPress = null;
+    dialog.close();
+  }
+  // 背景も内部の余白もイベントの対象が dialog になるため、座標も照合する。
+  function onBackdrop(event, modal) {
+    modal = modal || dialog;
+    if (event.target !== modal || !modal.open) return false;
+    var rect = modal.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom;
+  }
+  function trackPress(event) {
+    if (!backdropPress) return;
+    if (event.pointerId !== backdropPress.id || !onBackdrop(event) ||
+        Math.hypot(event.clientX - backdropPress.x, event.clientY - backdropPress.y) > 8) {
+      backdropPress = null;
+    } else if (event.type === "pointerup") {
+      backdropPress.released = true;
+    }
+  }
+  el("historyClose").addEventListener("click", closeHistory);
+  dialog.addEventListener("pointerdown", function (event) {
+    backdropPress = detailVisible && !busy && event.isPrimary && event.button === 0 && onBackdrop(event)
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  });
+  dialog.addEventListener("pointermove", trackPress);
+  dialog.addEventListener("pointerup", trackPress);
+  dialog.addEventListener("pointercancel", function () { backdropPress = null; });
+  dialog.addEventListener("scroll", function () { backdropPress = null; });
+  // pointerup では閉じず、背後の一覧が操作されないよう click を受け取ってから閉じる。
+  dialog.addEventListener("click", function (event) {
+    var press = backdropPress;
+    backdropPress = null;
+    if (!press || !press.released || !detailVisible || busy || !onBackdrop(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeHistory();
+  });
+  dialog.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); else pending = null; });
+  window.openSalonHistory = function () { load(end.value); };
+})();
+</script>
+  <script>
+(function () {
+  "use strict";
+  function el(id) { return document.getElementById(id); }
+  var settings, rows, revision = 0, detailId = 0, saving = false;
+  var toggle = el("cwEnabled"), confirm = el("cwConfirm"), detail = el("cwDetail");
+
+  function notice(text, error) {
+    el("cwNotice").hidden = !text;
+    el("cwNotice").textContent = text;
+    el("cwNotice").setAttribute("data-error", String(!!error));
+  }
+
+  function changed() {
+    el("cwMode").textContent = toggle.checked ? "ON" : "OFF";
+    el("cwSave").disabled = saving || !settings || settings.enabled === toggle.checked;
+  }
+
+  function display(data) {
+    settings = data;
+    toggle.disabled = !data;
+    toggle.checked = !!data && data.enabled;
+    el("cwRoom").textContent = data ? data.destination : "—";
+    el("cwTiming").textContent = data ? data.timing : "—";
+    el("cwLast").textContent = data ? data.last : "—";
+    changed();
+  }
+
+  function load() {
+    if (saving) return;
+    var current = ++revision;
+    display(null);
+    notice("設定を取得中");
+    rows = null;
+    el("cwRows").replaceChildren();
+    el("cwListNotice").textContent = "履歴を取得中";
+    google.script.run.withSuccessHandler(function (data) {
+      if (current !== revision) return;
+      display(data);
+      notice("");
+    }).withFailureHandler(function () {
+      if (current === revision) notice("設定を取得できません。再読み込みしてください。", true);
+    }).getChatworkSettings();
+    google.script.run.withSuccessHandler(function (data) {
+      if (current !== revision) return;
+      rows = data;
+      render();
+    }).withFailureHandler(function () {
+      if (current === revision) el("cwListNotice").textContent = "履歴を取得できません。再読み込みしてください。";
+    }).getChatworkHistory();
+  }
+
+  function save() {
+    if (!settings || saving || el("cwSave").disabled) return;
+    var request = { enabled: toggle.checked, snapshot: settings.snapshot };
+    saving = true;
+    toggle.disabled = el("cwSave").disabled = el("cwReload").disabled = true;
+    notice("保存中");
+    function finish(data) {
+      if (!saving || !timer) return;
+      clearTimeout(timer);
+      timer = null;
+      saving = el("cwReload").disabled = false;
+      display(data);
+      notice(data ? "自動送信を" + el("cwMode").textContent + "で保存しました。" :
+        "保存結果を確認できません。設定を再読み込みしてください。", !data);
+    }
+    var timer = setTimeout(function () { finish(null); }, 35000);
+    google.script.run.withSuccessHandler(finish).withFailureHandler(function () { finish(null); }).saveChatworkSettings(request);
+  }
+
+  function render() {
+    if (!rows) return;
+    var list = el("cwRows");
+    list.replaceChildren();
+    rows.forEach(function (row) {
+      if ((el("cwDay").value && row.date !== el("cwDay").value) ||
+          (el("cwType").value && row.mode !== el("cwType").value) ||
+          (el("cwStatus").value && row.status !== el("cwStatus").value)) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "cw-row";
+      var labels = ["対象営業日", "送信日時", "種別", "版", "送信先", "状態"];
+      [row.date, row.time, row.mode, row.edition, row.destination, row.status].forEach(function (value, i) {
+        var field = document.createElement(i === 5 ? "strong" : "span");
+        field.textContent = value;
+        field.setAttribute("data-label", labels[i]);
+        if (i === 5) field.setAttribute("data-status", value);
+        button.appendChild(field);
+      });
+      button.addEventListener("click", function () { openDetail(row.id); });
+      list.appendChild(button);
+    });
+    el("cwListNotice").textContent = list.children.length ? "" : "該当する送信履歴はありません。";
+  }
+
+  function openDetail(id) {
+    if (detail.open) return;
+    var current = ++detailId;
+    el("cwSummary").textContent = "詳細を取得中";
+    el("cwError").hidden = true;
+    el("cwBody").textContent = "";
+    detail.showModal();
+    function fail() {
+      if (detail.open && current === detailId) el("cwSummary").textContent = "送信履歴の詳細を取得できません。";
+    }
+    google.script.run.withSuccessHandler(function (row) {
+      if (!detail.open || current !== detailId) return;
+      if (!row || row.id !== id) return fail();
+      el("cwSummary").textContent = "対象営業日　" + row.date + "\n送信日時　" + row.time + "（日本時間）\n送信先　" +
+        row.destination + "\n" + row.mode + "・" + row.edition + "　" + row.status;
+      el("cwError").hidden = !row.error;
+      el("cwError").textContent = row.error;
+      el("cwBody").textContent = row.body;
+    }).withFailureHandler(fail).getChatworkHistory({ id: id });
+  }
+
+  el("cwReload").addEventListener("click", load);
+  toggle.addEventListener("change", function () { changed(); notice("設定を保存すると反映されます。"); });
+  el("cwSave").addEventListener("click", function () {
+    if (el("cwSave").disabled || confirm.open) return;
+    if (!toggle.checked) return save();
+    el("cwConfirmRoom").textContent = settings.destination + "　" + settings.timing;
+    confirm.showModal();
+  });
+  el("cwAccept").addEventListener("click", function () {
+    if (!confirm.open) return;
+    confirm.close();
+    save();
+  });
+  function cancel() { confirm.close(); display(settings); notice(""); }
+  el("cwCancel").addEventListener("click", cancel);
+  confirm.addEventListener("cancel", function (e) { e.preventDefault(); cancel(); });
+  ["cwDay", "cwType", "cwStatus"].forEach(function (id) { el(id).addEventListener("change", render); });
+  el("cwClose").addEventListener("click", function () { detail.close(); });
+  detail.addEventListener("cancel", function (e) { e.preventDefault(); detail.close(); });
+  detail.addEventListener("click", function (e) {
+    if (e.target !== detail) return;
+    var rect = detail.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) detail.close();
+  });
+  window.openChatwork = load;
+})();
+</script>
+</body>
+</html>

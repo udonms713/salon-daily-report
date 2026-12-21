@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本部向け日報プレビュー</title>
+  <!-- STYLES -->
+  <!-- HISTORY_CSS -->
+  <!-- CHATWORK_CSS -->
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1 class="eyebrow">サロン12店舗 · 本部用</h1>
+      <nav aria-label="本部メニュー">
+        <button type="button" id="reportTab" aria-controls="reportPage" aria-pressed="true">日報プレビュー</button>
+        <button type="button" id="historyTab" aria-controls="historyPage" aria-pressed="false">回答履歴</button>
+        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗アカウント管理</button>
+        <button type="button" id="chatworkTab" aria-controls="chatworkPage" aria-pressed="false">Chatwork設定</button>
+      </nav>
+    </header>
+    <div id="reportPage">
+    <section class="card" aria-label="集計情報" aria-busy="true" id="previewPanel">
+      <div class="summary-row">
+        <dl class="metadata">
+          <div><dt><label for="businessDateInput">対象営業日（日本時間）</label></dt><dd><input id="businessDateInput" type="date" aria-describedby="notice" disabled><span class="result-date">保存済み：<span id="businessDate">—</span></span></dd></div>
+          <div><dt>集計状態</dt><dd id="statusText">取得中</dd></div>
+          <div><dt>生成日時（日本時間）</dt><dd id="generatedAt">—</dd></div>
+        </dl>
+        <div class="actions">
+          <button id="recalculateButton" type="button" disabled title="選択した営業日で集計を実行" aria-label="選択した営業日で再集計">再集計</button>
+          <button id="reloadButton" type="button" title="保存済みの結果を取得" aria-label="保存済みの結果を再読み込み">再読み込み</button>
+        </div>
+      </div>
+      <p class="warning" id="dateWarning" hidden role="status"></p>
+      <p class="notice" id="notice" role="status" aria-live="polite">最新のプレビューを取得しています。</p>
+    </section>
+    <section class="card report-card" aria-labelledby="reportHeading">
+      <div class="report-heading">
+        <h2 id="reportHeading">本部向け報告文</h2>
+        <div class="report-buttons">
+          <button id="copyButton" type="button" class="primary copy-button" aria-label="報告文を全文コピー" aria-describedby="copyFeedback" disabled>
+            <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            <span>コピー</span>
+          </button>
+          <button id="sendButton" type="button" aria-haspopup="dialog" aria-describedby="sendStatus" disabled>
+            <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10l8 3 3 8 7-18ZM11 13 21 3"/></svg>
+            Chatworkに送信
+          </button>
+        </div>
+        <div class="feedback-line">
+          <svg id="copySuccessIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden><path d="m5 12 4 4L19 6"/></svg>
+          <span id="copyFeedback" role="status" aria-live="polite"></span>
+          <span id="sendStatus" role="status"></span>
+        </div>
+      </div>
+      <pre id="reportText" aria-label="報告文（編集不可）" tabindex="0"></pre>
+    </section>
+    </div>
+    <dialog id="sendDialog" aria-labelledby="sendTitle">
+      <h2 id="sendTitle">Chatworkに送信しますか？</h2>
+      <div class="send-details" id="sendDetails">
+        <p>送信先　本人のマイチャット（送信時に照合）</p>
+        <p>対象営業日　<strong id="sendDate"></strong></p>
+        <p id="sendPrevious" hidden></p>
+        <p class="warning" id="sendWarning" hidden></p>
+        <pre id="sendText" tabindex="0"></pre>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="sendCancel" autofocus>キャンセル</button>
+        <button type="button" id="sendConfirm" class="primary">送信する</button>
+      </div>
+    </dialog>
+    <section id="historyPage" class="card" aria-label="回答履歴" hidden>
+      <div class="history-tools">
+        <button type="button" id="previousWeek" aria-label="前の7日間">‹ 前の7日間</button>
+        <strong id="period" aria-live="polite"></strong>
+        <button type="button" id="nextWeek" aria-label="次の7日間">次の7日間 ›</button>
+        <button type="button" id="recentWeek">直近に戻る</button>
+        <label>基準日 <input type="date" id="historyEnd"></label>
+        <button type="button" id="historyReload">再読み込み</button>
+        <button type="button" id="csvOpen" aria-haspopup="dialog" disabled>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
+          </svg>CSV出力
+        </button>
+      </div>
+      <div class="history-tools">
+        <select id="historyStore" aria-label="店舗の絞り込み"></select>
+        <select id="historyFilter" aria-label="提出状態">
+          <option value="">全状態</option><option value="missing">未提出あり</option>
+          <option value="warning">営業日要確認あり</option>
+        </select>
+        <button type="button" id="showAlerts"></button>
+      </div>
+      <div class="history-key"><span>単位：円</span><span class="submitted">提出済</span><span class="missing">未提出</span><span class="flagged">⚠ 営業日要確認</span><span class="cancelled">除外済み</span><span>↺ 訂正履歴</span><span class="date-key">◆ 営業日訂正済み</span><span data-has-note>連絡事項あり</span></div>
+      <p id="historyScope"></p>
+      <p class="notice" id="historyNotice" role="status" hidden></p>
+      <div id="historyScroll" tabindex="0" role="region" aria-label="営業日別の売上">
+        <table id="historyTable" aria-label="店舗別・営業日別の売上と全店集計"></table>
+      </div>
+      <div id="historyNote" role="tooltip" hidden></div>
+      <dialog id="csvDialog" aria-labelledby="csvTitle">
+        <h2 id="csvTitle">CSV出力</h2>
+        <label>出力形式
+          <select id="csvFormat">
+            <option>店舗別明細</option><option>日別集計</option><option>月別集計</option><option>連絡事項一覧</option>
+          </select>
+        </label>
+        <label>出力期間
+          <select id="csvPeriod">
+            <option value="week">表示中の7日間</option><option value="month">今月</option>
+            <option value="previous">先月</option><option value="custom">任意期間</option>
+          </select>
+        </label>
+        <div class="csv-dates">
+          <label>開始日<input type="date" id="csvStart" required></label>
+          <label>終了日<input type="date" id="csvEnd" required></label>
+        </div>
+        <label>対象店舗<select id="csvStore"></select></label>
+        <p class="csv-hint">営業日は日本時間基準です。回答履歴の状態フィルターは適用されません。</p>
+        <p role="status" id="csvNotice" class="notice" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="csvCancel">キャンセル</button>
+          <button type="button" id="csvDownload" class="primary">CSVをダウンロード</button>
+        </div>
+      </dialog>
+      <dialog id="historyDialog" aria-labelledby="historyTitle">
+        <h2 id="historyTitle"></h2>
+        <label id="alertDateLabel" hidden>回答日（日本時間） <input type="date" id="alertDate"></label>
+        <div class="notice" role="status" id="historyResult" hidden></div>
+        <div id="historyBody"></div>
+        <p class="notice" role="alert" id="historyError" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="historyClose">閉じる</button>
+          <button type="button" id="dateCancel" hidden>キャンセル</button>
+          <button type="button" id="historyBack" hidden>戻る</button>
+          <button type="button" id="historySave" class="primary" hidden></button>
+        </div>
+      </dialog>
+    </section>
+    <section id="accountPage" class="card account-card" aria-labelledby="accountHeading" hidden>
+      <div class="account-toolbar">
+        <h2 id="accountHeading">店舗一覧</h2>
+        <button id="accountReload" type="button">再読み込み</button>
+      </div>
+      <p class="notice" role="status" id="accountNotice" hidden></p>
+      <div id="storeList"></div>
+      <dialog id="accountDialog" aria-labelledby="dialogTitle" aria-describedby="dialogStore">
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogStore"></p>
+        <dl id="accountDiff">
+          <div><dt>変更前</dt><dd id="oldEmail"></dd></div>
+          <div id="newLine"><dt>変更後</dt><dd id="newEmail"></dd></div>
+        </dl>
+        <div id="emailEditor">
+          <label for="accountEmail">Googleアカウントのメールアドレス</label>
+          <input id="accountEmail" type="text" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" required aria-describedby="accountError">
+        </div>
+        <p class="notice" id="accountError" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="accountCancel">キャンセル</button>
+          <button type="button" id="accountBack">戻る</button>
+          <button type="button" class="primary" id="accountConfirm">確認する</button>
+          <button type="button" class="primary" id="accountSave">保存する</button>
+          <button type="button" class="primary" id="accountRefresh" hidden>一覧を確認</button>
+        </div>
+      </dialog>
+    </section>
+    <div id="chatworkPage" hidden>
+      <section class="card" aria-labelledby="cwHeading">
+        <div class="cw-toolbar">
+          <h2 id="cwHeading">Chatwork設定</h2>
+          <button type="button" id="cwReload">再読み込み</button>
+        </div>
+        <div class="cw-toolbar">
+          <label class="cw-toggle"><input type="checkbox" id="cwEnabled" disabled>毎朝の自動送信 <strong id="cwMode">OFF</strong></label>
+          <button type="button" id="cwSave" class="primary" disabled>設定を保存</button>
+        </div>
+        <dl class="cw-info">
+          <dt>送信先</dt><dd id="cwRoom">—</dd>
+          <dt>実行タイミング</dt><dd id="cwTiming">—</dd>
+          <dt>直近の自動送信結果</dt><dd id="cwLast">—</dd>
+        </dl>
+        <p class="notice" id="cwNotice" role="status" hidden></p>
+      </section>
+      <section class="card" aria-labelledby="cwHistoryHeading">
+        <h2 id="cwHistoryHeading">Chatwork送信履歴</h2>
+        <div class="cw-filters">
+          <label>営業日<input type="date" id="cwDay"></label>
+          <label>送信種別<select id="cwType"><option value="">すべて</option><option>手動</option><option>自動</option></select></label>
+          <label>送信状態<select id="cwStatus"><option value="">すべて</option><option>送信済み</option><option>送信失敗</option><option>送信中</option><option>送信結果要確認</option></select></label>
+        </div>
+        <p id="cwListNotice" role="status"></p>
+        <div class="cw-row cw-head" aria-hidden="true"><span>対象営業日</span><span>送信日時（日本時間）</span><span>種別</span><span>版</span><span>送信先</span><span>状態</span></div>
+        <div id="cwRows"></div>
+      </section>
+      <dialog id="cwConfirm" aria-labelledby="cwQuestion">
+        <h2 id="cwQuestion">毎朝の自動送信をONにしますか？</h2>
+        <p id="cwConfirmRoom"></p>
+        <p>次回の朝の集計から、提出が1店舗以上ある前日分を送信します。保存時や手動再集計時には送信しません。</p>
+        <div class="dialog-actions">
+          <button id="cwCancel" type="button" autofocus>キャンセル</button>
+          <button id="cwAccept" class="primary" type="button">ONにして保存</button>
+        </div>
+      </dialog>
+      <dialog id="cwDetail" aria-labelledby="cwDetailTitle">
+        <div class="cw-toolbar"><h2 id="cwDetailTitle">送信履歴の詳細</h2><button type="button" id="cwClose" autofocus>閉じる</button></div>
+        <div class="cw-detail-content">
+          <p id="cwSummary"></p>
+          <p id="cwError" class="warning" hidden></p>
+          <pre id="cwBody" aria-label="送信時の報告文" tabindex="0"></pre>
+        </div>
+      </dialog>
+    </div>
+    <noscript>プレビューを表示するにはJavaScriptを有効にしてください。</noscript>
+  </main>
+  <!-- SCRIPT -->
+  <!-- ACCOUNTS -->
+  <!-- HISTORY -->
+  <!-- CHATWORK -->
+</body>
+</html>

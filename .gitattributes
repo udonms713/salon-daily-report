@@ -1,0 +1,3 @@
+# Preserve byte-for-byte checks for the Apps Script builds and report fixtures.
+* text=auto eol=lf
+*.png binary

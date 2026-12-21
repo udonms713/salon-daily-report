@@ -1,0 +1,13 @@
+{"id":"sample-2026-12-10-salon-01","storeId":"salon-01","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"タオルの在庫が少ないため、補充をお願いします。","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-02","storeId":"salon-02","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-03","storeId":"salon-03","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-04","storeId":"salon-04","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-05","storeId":"salon-05","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-06","storeId":"salon-06","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-07","storeId":"salon-07","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"シャンプー台1台の点検をお願いします。","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-08","storeId":"salon-08","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-09","storeId":"salon-09","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-10","storeId":"salon-10","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-11","storeId":"salon-11","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-12","storeId":"salon-12","businessDate":"2026-12-10","salesYen":10000,"visitors":20,"sameDayCancellations":1,"notes":"","submittedAt":"2026-12-10T20:00:00+09:00"}
+{"id":"sample-2026-12-10-salon-01-correction","storeId":"salon-01","businessDate":"2026-12-10","salesYen":12000,"visitors":22,"sameDayCancellations":0,"notes":"タオルの補充をお願いします。売上と来店客数を訂正しました。","submittedAt":"2026-12-11T08:00:00+09:00"}
