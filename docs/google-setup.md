@@ -6,7 +6,7 @@
 
 ## 新規・更新に共通のサービス設定
 
-店舗と登録先を同時に削除するため [Sheetsの高度なサービス](https://developers.google.com/apps-script/guides/services/advanced) を使用します。同梱の `appsscript.json` を反映し、サービスに `Sheets`（v4）があることを確認します。OAuthの4つの権限は従来どおりです。Apps Scriptが作成したデフォルトのCloudプロジェクトはサービス追加時にAPIも有効になります。独自の標準Cloudプロジェクトを関連付けた場合は、管理者が同プロジェクトでGoogle Sheets APIを有効にします。ローカル確認には不要です。
+店舗と登録先を同時に削除するため [Sheetsの高度なサービス](https://developers.google.com/apps-script/guides/services/advanced) を使用します。同梱の `appsscript.json` を反映し、サービスに `Sheets`（v4）があることを確認します。必要なOAuth権限は[運用版と保守・検証版の権限](build-profiles.md#公開範囲と権限)で確認できます。Apps Scriptが作成したデフォルトのCloudプロジェクトはサービス追加時にAPIも有効になります。独自の標準Cloudプロジェクトを関連付けた場合は、管理者が同プロジェクトでGoogle Sheets APIを有効にします。ローカル確認には不要です。
 
 ## 新しい環境を用意する
 
@@ -15,13 +15,13 @@
 1. [READMEの生成・照合手順](../README.md)を実行します。新規環境は0店舗で開始します。店舗はWeb画面から登録します。
 2. 管理者のGoogleアカウントで単独のApps Scriptプロジェクトを新規作成します。既存の業務プロジェクトには混在させません。プロジェクトの設定でタイムゾーンを日本時間にし、エディタで `appsscript.json` を表示します。
 3. [保守・検証版](../apps-script-maintenance)の `Code.gs`、`Chatwork.gs` をスクリプトとして、`Headquarters.html` をHTMLとして同じプロジェクトに用意します。エディタでファイルを追加するときは拡張子を重ねません。空の初期コードは置き換え、マニフェストも同じフォルダーの `appsscript.json` と一致させて保存します。関数の二重登録を避けるため、運用版を追加で貼り付けないでください。
-4. マニフェストの4権限を[権限表](build-profiles.md)と照合してください。実行時に認可を求められたら、作業アカウントと対象の権限を確認します。設定値はプロジェクトごとにスクリプトプロパティで管理します。新規導入ではIDの事前入力は不要です。
+4. マニフェストの4権限を[必要な権限](build-profiles.md#公開範囲と権限)と照合してください。実行時に認可を求められたら、作業アカウントと対象の権限を確認します。設定値はプロジェクトごとにスクリプトプロパティで管理します。新規導入ではIDの事前入力は不要です。
 
 ### 2. フォーム、回答先、トリガーを準備する
 
 1. `setupTestEnvironment` をエディタから実行します。新規ならフォーム・ブックを用意し、回答先、「本部報告プレビュー」「店舗マスター」「店舗アカウント」「日報保存」を設定します。ログに出る管理URLやIDは共有しません。
 2. `AWAITING_EMAIL_CONFIRMATION` では[メール収集の手順](manual-email-setup.md)で「確認済み」を設定します。確認完了で受付が始まるため、先に回答者の範囲を確認してから`confirmEmailCollectionSetup` を実行します。`READY`、5問、対象フォームに紐づく `onSalonFormSubmit_` が1件であることを確認します。フォームの回答者範囲も管理者が確認します。
-3. `setupDailyReports` を実行します。時間主導の `runDailyReports_` と対象ブック編集時の `onDailyReportEdit_` が各1件であることを確認します。実行先だけでなく所有者とイベント元も照合します。[時台・セルの仕様](daily-reports.md)
+3. `setupDailyReports` を実行します。時間主導の `runDailyReports_` と対象ブック編集時の `onDailyReportEdit_` が各1件であることを確認します。実行先だけでなく所有者とイベント元も照合します。[自動集計の時間帯と再集計用のセル](daily-reports.md)
 
 ### 3. 運用版に切り替える
 

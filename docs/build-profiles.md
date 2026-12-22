@@ -11,7 +11,7 @@
 | 日常運用（通常） | `npm.cmd run build:gas` | `npm.cmd run check:gas` | `apps-script/` |
 | 初期構築・設定・復旧・検証 | `npm.cmd run build:gas:maintenance` | `npm.cmd run check:gas:maintenance` | `apps-script-maintenance/` |
 
-両版の配布物は `Code.gs`、`Headquarters.html`、`Chatwork.gs`、`appsscript.json` の4ファイルです。HTMLと既存の4権限を共用します。固定文の内部試験だけを保守版の `Chatwork.gs` に追加します。送信試験の関数は実際に送信するため、通常の設定確認では実行しません。
+両版の配布物は `Code.gs`、`Headquarters.html`、`Chatwork.gs`、`appsscript.json` の4ファイルです。画面のHTMLと必要な4つの権限は共通です。保守版の `Chatwork.gs` には固定文を送る試験用の関数も含まれます。実際にメッセージが届くため、通常の設定確認では実行しません。
 
 ## ソースの役割と編集先
 
@@ -38,23 +38,26 @@
 | `gas/chatwork.js` | 両版共通の設定読取、本人照合、通信、応答検査 |
 | `gas/web-chatwork.js` | 保存済み日報の照合、手動・自動送信と履歴の保存、設定・履歴のWeb入口 |
 | `web/chatwork.js`、`web/chatwork.css` | 設定、履歴一覧・絞り込み、送信時の本文の表示 |
-| `gas/chatwork-test.js` | 保守版限定の非公開の固定文試験。既存の実行記録を参照 |
+| `gas/chatwork-test.js` | 保守版専用。固定文の送信状態を記録し、送信済み・結果不明の場合は再送を防止 |
 | `scripts/build-gas.js` | 上記正本の組合せ、HTML組込、出力・一致確認 |
 
-共通処理はコピーしません。両版は同じ正本をそのまま取り込み、保守・検証版だけ追加ソースと4ケースのデータ・期待文を取り込みます。運用版生成ではサンプル・期待文・保守検証ソースを読み込みません。
+どちらの版も同じ集計処理を使います。保守・検証版だけに、初期設定や移行に使う処理と、検証用の回答例・期待する報告文を組み込みます。
 
-`headers` と `previewFromRows` のNode側利用先は `require("../src/sheet-verification")` です。GAS保守版では `SalonSheetVerification` を使います。`SalonSheetAdapter` に未定義のexportや循環依存は残していません。
+`headers` と `previewFromRows` のNode側利用先は `require("../src/sheet-verification")` です。GAS保守版では `SalonSheetVerification` を使います。
 
 生成物を直接編集すると再生成で失われ、両版・Nodeの正本と食い違います。上表の正本を編集して両版を再生成・検証してください。
 
 ## 初期構築・設定変更・障害復旧
 
-保守・検証版の `Code.gs` には初期構築2関数、保守19関数、検証5関数を追加しています。運用版の `Code.gs` から除外した26関数は以下です。
+保守・検証版の `Code.gs` には、管理者がApps Scriptエディタから使う次の関数があります。
 
-- 初期構築：`salonPreviewSheet_`、`salonInitializePreview_`
-- 店舗の保守用に `salonUpgradeLabel_`、 `salonInitMaster_`、`salonSeedStores_`、`salonMigrateStores_`、`migrateStoreMaster`、`installSampleStores` を含みます。
-- その他の保守：`salonEnsureItems_`、`salonEmailInstructions_`、`salonManagedSheet_`、`salonAccountsSheet_`、`salonMigrateLegacyForm_`、`salonEnsureSubmitTrigger_`、`setupTestEnvironment`、`salonSetup_`、`confirmEmailCollectionSetup`、`resetEmailCollectionConfirmation`、`previewReport`、`previewFromSheet`、`setupDailyReports`
-- 検証：`verifySheetScenarios`、`prepareSmokeTest`、`verifySmokeTest`、`headers`、`previewFromRows`
+| 用途 | 関数と注意点 |
+| --- | --- |
+| 新規導入 | `setupTestEnvironment`、`confirmEmailCollectionSetup`、`setupDailyReports` を[初期設定の手順](google-setup.md)に沿って実行 |
+| メール収集方式の変更 | 変更前に `resetEmailCollectionConfirmation` を実行し、[設定の確認後](manual-email-setup.md)に `confirmEmailCollectionSetup` を実行 |
+| 店舗情報の移行 | [バックアップと送信履歴の確認](google-setup.md#既存環境の移行)を済ませてから `migrateStoreMaster` を実行 |
+| プレビューの再生成 | `previewReport`、`previewFromSheet` は保存済みのプレビューを更新 |
+| 独立した検証環境での確認 | `installSampleStores` は空の検証環境専用。`verifySheetScenarios`、`prepareSmokeTest`、`verifySmokeTest` の[実行条件](google-setup.md#隔離したgoogle検証環境専用)を確認 |
 
 通常は運用版を使用します。初期構築、途中停止、メール収集方式変更、確認失効、トリガー復旧時には保守・検証版を用意し、管理者の手順に従います。保守版にも全運用機能が含まれます。作業後は運用版へ戻す方針です。**保守・検証版をWeb公開しないでください。管理者用の公開関数が含まれます。**
 
@@ -66,7 +69,7 @@
 
 ## 公開範囲と権限
 
-運用版のトップレベルで末尾に `_` がない入口は15件です。呼び出し制限は画面のボタンの有無に依存しません。
+運用版のWebアプリが使う関数は次のとおりです。画面上でボタンを隠すだけでは呼び出しを制限できないため、デプロイ時にアクセスを管理者本人に限定します。
 
 | 機能 | 入口 |
 | --- | --- |
@@ -75,7 +78,7 @@
 | 履歴・営業日・CSV | `getResponseHistory`、`setResponseCancellation`、`previewBusinessDateChange`、`saveBusinessDateChange`、`exportHistoryCsv` |
 | Chatwork | `sendChatworkReport`、`getChatworkSettings`、`saveChatworkSettings`、`getChatworkHistory` |
 
-3トリガーと内部処理の末尾は `_` で、画面から直接呼び出せません。管理用入口を含む保守版は26件です。テスト用の開発URLは編集権限と最新ソースの影響を受けます。開発URLを利用者に案内せず、編集者も限定してください。利用者の認可はデプロイ設定に依存します。
+3トリガーと内部処理の末尾は `_` で、画面から直接呼び出せません。テスト用の開発URLは編集権限と最新ソースの影響を受けます。開発URLを利用者に案内せず、編集者も限定してください。利用者の認可はデプロイ設定に依存します。
 
 `gas/appsscript.json` は日本時間、V8。両版で `forms`（フォーム）、`spreadsheets`（ブック）、`script.external_request`（Chatwork）、`script.scriptapp`（保守時のトリガー管理）を共有します。新規権限の追加・変更は利用者による確認と必要な再承認後に限ります。
 
@@ -91,7 +94,7 @@
 ### 復旧
 
 - 公開版だけの問題なら既存デプロイを退避した固定版へ戻し、ID・公開範囲を再確認します。**これだけではトリガーが使うHEADは戻りません。**
-- HEADの問題は反映後の変更と台帳の互換性を先に確認します。営業日訂正後に訂正履歴を読めない旧版へ戻すと集計が変わります。影響がある場合は送信・運用を止めて復旧判断を仰ぎます。承認後、並行変更のない範囲で退避したソースを復旧し再照合します。
+- HEADの問題は反映後の変更と台帳の互換性を先に確認します。営業日訂正後に訂正履歴を読めない旧版へ戻すと集計が変わります。影響がある場合は送信・運用を止め、管理者が復旧方法を決めます。並行して変更された箇所を確認し、変更を失わない範囲で退避したソースを復旧して再照合します。
 - データ・プロパティ・トリガーはコードと独立です。古いバックアップで新しい回答や送信記録を上書きしません。履歴欠損・部分成功時は原本と時刻を突き合わせ、必要な差分だけを別途承認の上で復旧します。初期設定や再送で代用しません。
 
 ## ローカルで確認できる例
