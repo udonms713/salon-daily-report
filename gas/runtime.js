@@ -16,7 +16,8 @@ var SALON_DAILY_HOUR_ = 8;
 function salonWithLock_(action) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { return action(); } finally { lock.releaseLock(); }
+  storeCache_=null;
+  try { return action(); } finally { storeCache_=null; lock.releaseLock(); }
 }
 
 
@@ -209,7 +210,7 @@ function onSalonFormSubmit_(event) {
         metadata.emailSetupConfirmed = false;
         metadata.emailConfirmationError = "管理者の設定確認日時以前に送信された回答です。再回答してください。";
       }
-      var row = SalonAccounts.createSavedRow(fields, metadata, environment.accounts.getDataRange().getValues(), SalonStores);
+      var row = SalonAccounts.createSavedRow(fields, metadata, environment.accounts.getDataRange().getValues(), salonMaster_().config.all);
       // setValuesは先頭=を数式として解釈するため、自由記述は文字列として保存する。
       var literal = row.map(function (value) { return typeof value === "string" && value.charAt(0) === "=" ? "'" + value : value; });
       phase = "書き込み範囲の確認";
@@ -292,6 +293,7 @@ function salonPreview_(environment, targetDate, mode, calculated) {
     }
     sheet.getRange("C4").setNumberFormat("@").setValue(date);
     sheet.getRange("B8").setValue(output.message);
+    environment.properties.setProperty("salon.previewMaster",salonMaster_().version);
     sheet.getRange("C6").setValue(Utilities.formatDate(new Date(), SalonSheetAdapter.TIME_ZONE, "yyyy-MM-dd HH:mm:ss"));
     sheet.getRange("C5").setValue("生成済み（" + (mode || "手動再集計") + "）");
     console.log((mode === "自動集計" ? "自動集計" : "手動再集計") + " " + date + " 提出" + result.submittedCount + "店舗");
@@ -389,7 +391,6 @@ function onDailyReportEdit_(event) {
 }
 
 function salonAccountNameFormula_() {
-  return '=ARRAYFORMULA(IF(A2:A="","",IFNA(VLOOKUP(A2:A,{' + SalonStores.map(function (store) {
-    return [store.id, store.name].map(function (text) { return '"' + text.replace(/"/g, '""') + '"'; }).join(",");
-  }).join(";") + '},2,FALSE),"未登録の店舗ID")))';
+  // 最新の登録名を表示する。営業日の名称は履歴から別に解決する。
+  return `=ARRAYFORMULA(IF(A2:A="","",IFNA(VLOOKUP(A2:A,SORT('店舗マスター'!A2:B,ROW('店舗マスター'!A2:A),FALSE),2,FALSE),"未登録の店舗ID")))`;
 }

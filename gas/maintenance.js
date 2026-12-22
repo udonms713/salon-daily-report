@@ -72,7 +72,7 @@ function salonEnsureItems_(form, properties) {
     var genericItem = form.getItemById(item.getId());
     var typed = genericItem[{ LIST: "asListItem", DATE: "asDateItem", TEXT: "asTextItem", PARAGRAPH_TEXT: "asParagraphTextItem" }[field.kind]]();
     typed.setTitle(field.title).setRequired(field.required);
-    if (field.kind === "LIST") typed.setChoiceValues(SalonStores.map(function (store) { return store.name; }));
+    if (field.kind === "LIST") typed.setChoiceValues(salonMaster_().config.all.map(function (store) { return store.name; }));
     if (field.kind === "DATE") typed.setIncludesYear(true).setHelpText("日報の対象営業日を日本時間で選択してください。");
     if (field.kind === "TEXT") {
       typed.setValidation(FormApp.createTextValidation()
@@ -112,9 +112,6 @@ function salonManagedSheet_(ss, properties, key, name, headers) {
 function salonAccountsSheet_(ss, properties) {
   var sheet = salonManagedSheet_(ss, properties, SALON_KEYS_.accounts, "店舗アカウント", SalonAccounts.MASTER_HEADERS);
   var formula = salonAccountNameFormula_();
-  if (sheet.getLastRow() === 1) {
-    sheet.getRange(2, 1, SalonStores.length, 1).setValues(SalonStores.map(function (store) { return [store.id]; }));
-  }
   // A列の店舗IDとC列のアカウント登録は再実行時も触らない。B列は正本からの表示用。
   var current = sheet.getRange("B2").getFormula();
   if (!current && sheet.getRange("B2").getValue() !== "") throw new Error("店舗名の自動表示列に手入力があります。");
@@ -134,7 +131,7 @@ function salonMigrateLegacyForm_(form, ss, properties) {
   if (properties.getProperty(SALON_KEYS_.legacyForm)) throw new Error("保管済み旧フォームと現在のフォームを確認してください。");
   if (salonDestinationId_(form) !== ss.getId()) throw new Error("旧フォームの回答先が別ファイルに変更されています。");
   var oldResponse = salonResponseSheet_(ss, form, properties);
-  var replacement = FormApp.create("【検証用】サロン12店舗 日報（アカウント照合）", false);
+  var replacement = FormApp.create("日報（アカウント照合）", false);
   var update = {};
   update[SALON_KEYS_.legacyForm] = form.getId();
   update[SALON_KEYS_.legacyResponse] = String(oldResponse.getSheetId());
@@ -165,7 +162,7 @@ function setupTestEnvironment() {
 
 
 function salonSetup_() {
-    SalonDailyReport.validateStores(SalonStores);
+
     if (Session.getScriptTimeZone() !== SalonSheetAdapter.TIME_ZONE) throw new Error("Apps ScriptのタイムゾーンをAsia/Tokyoにしてください。");
     var properties = PropertiesService.getScriptProperties();
     var ssId = properties.getProperty(SALON_KEYS_.spreadsheet);
@@ -195,7 +192,7 @@ function salonSetup_() {
       throw error;
     }
     if (!ssId) {
-      ss = SpreadsheetApp.create("【検証用】サロン12店舗 日報回答");
+      ss = SpreadsheetApp.create("日報回答");
       properties.setProperty(SALON_KEYS_.spreadsheet, ss.getId());
       // この処理で新規作成したブックに限り、初送信時の台帳作成を許可する。
       properties.setProperty(SALON_KEYS_.sendSheet, "NEW");
@@ -204,8 +201,12 @@ function salonSetup_() {
       ss.setSpreadsheetLocale("ja_JP");
     }
     salonRequireJapan_(ss);
+    var earlySetup=(legacy || properties.getProperty(SALON_KEYS_.legacyForm)) &&
+      !properties.getProperty(SALON_KEYS_.accounts) && !properties.getProperty(SALON_KEYS_.saved) &&
+      !ss.getSheetByName("店舗アカウント") && !ss.getSheetByName("日報保存");
+    salonInitMaster_(ss,properties,!ssId ? "new" : earlySetup ? "legacy" : null);
     if (!formId) {
-      form = FormApp.create("【検証用】サロン12店舗 日報（アカウント照合）", false);
+      form = FormApp.create("日報（アカウント照合）", false);
       properties.setProperty(SALON_KEYS_.form, form.getId());
     }
     try {

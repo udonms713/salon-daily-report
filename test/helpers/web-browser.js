@@ -60,6 +60,7 @@ function browser(options = {}) {
       saveBusinessDateChange(request) { call.kind = "dateSave"; call.request = structuredClone(request); requests.push(call); },
       setResponseCancellation(request) { call.kind = "cancel"; call.request = structuredClone(request); requests.push(call); },
       getStoreAccounts() { call.kind = "list"; requests.push(call); },
+      saveStoreChange(request) { call.kind = "master"; call.request = structuredClone(request); requests.push(call); },
       saveStoreAccount(request) { call.kind = "save"; call.request = structuredClone(request); requests.push(call); },
       getChatworkSettings() { call.kind = "settings"; requests.push(call); },
       saveChatworkSettings(request) { call.kind = "settingsSave"; call.request = structuredClone(request); requests.push(call); },

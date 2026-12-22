@@ -18,7 +18,9 @@
 | 正本 | 役割 |
 | --- | --- |
 | `src/report.js` | JavaScriptによる入力検証・前日計算・最新回答の選択・集計・固定書式 |
-| `config/stores.json` | 12店舗ID・正式名の唯一の正本 |
+| `src/store-timeline.js`・`gas/store-master.js` | 営業日別の対象・名称、台帳の照合と更新 |
+| `gas/store-setup.js` | 新規作成、旧版からの移行、任意のデモ登録（保守版） |
+| `config/stores.json`・`samples/demo.json` | デモと従来版の互換検証。運用版には組み込まない |
 | `src/sheet-adapter.js` | 日付・整数の変換、旧店舗名形式の読込 |
 | `src/account-resolver.js` | メール照合・要確認の保持・保存行の変換 |
 | `src/account-input.js` | 回答照合と同じ正規化・WebとGASの共通入力検証 |
@@ -26,6 +28,7 @@
 | `gas/business-date.js` | 営業日の訂正・取り消し、重複時の採用、両日の集計と送信状態の確認 |
 | `gas/web-history.js`、`web/history.js`、`web/history.css` | 回答履歴の共通読取・集計から除外・集計に戻す、期間表示と詳細、表の書式 |
 | `scripts/local-preview.js` | ローカル専用の模擬環境。GASには含めません |
+| `gas/store-delete.js` | 削除条件の再検査、確認、Sheets v4による一括更新 |
 | `gas/web-accounts.js`、`web/accounts.js` | 店舗アカウントの一覧・保存、確認画面と通信制御 |
 | `gas/runtime.js` | 共通設定・対象同定・承認失効・回答先取得・保存・自動/C4/C7集計 |
 | `gas/web.js`、`web/index.html`、`web/styles.css`、`web/client.js` | Web読取・再集計受付、日付選択・表示・全文コピー |
@@ -46,10 +49,11 @@
 
 ## 初期構築・設定変更・障害復旧
 
-保守・検証版の `Code.gs` には初期構築2関数、保守13関数、検証5関数を追加しています。運用版の `Code.gs` から除外した20関数は以下です。
+保守・検証版の `Code.gs` には初期構築2関数、保守19関数、検証5関数を追加しています。運用版の `Code.gs` から除外した26関数は以下です。
 
 - 初期構築：`salonPreviewSheet_`、`salonInitializePreview_`
-- 保守：`salonEnsureItems_`、`salonEmailInstructions_`、`salonManagedSheet_`、`salonAccountsSheet_`、`salonMigrateLegacyForm_`、`salonEnsureSubmitTrigger_`、`setupTestEnvironment`、`salonSetup_`、`confirmEmailCollectionSetup`、`resetEmailCollectionConfirmation`、`previewReport`、`previewFromSheet`、`setupDailyReports`
+- 店舗の保守用に `salonUpgradeLabel_`、 `salonInitMaster_`、`salonSeedStores_`、`salonMigrateStores_`、`migrateStoreMaster`、`installSampleStores` を含みます。
+- その他の保守：`salonEnsureItems_`、`salonEmailInstructions_`、`salonManagedSheet_`、`salonAccountsSheet_`、`salonMigrateLegacyForm_`、`salonEnsureSubmitTrigger_`、`setupTestEnvironment`、`salonSetup_`、`confirmEmailCollectionSetup`、`resetEmailCollectionConfirmation`、`previewReport`、`previewFromSheet`、`setupDailyReports`
 - 検証：`verifySheetScenarios`、`prepareSmokeTest`、`verifySmokeTest`、`headers`、`previewFromRows`
 
 通常は運用版を使用します。初期構築、途中停止、メール収集方式変更、確認失効、トリガー復旧時には保守・検証版を用意し、管理者の手順に従います。保守版にも全運用機能が含まれます。作業後は運用版へ戻す方針です。**保守・検証版をWeb公開しないでください。管理者用の公開関数が含まれます。**
@@ -58,18 +62,20 @@
 
 旧形式のトリガー名（末尾の下線なし）がある場合は、対応する関数が動作する版を確保します。朝の処理を避け、登録元と所有者、イベント種別、重複の有無を確認してから切り替えます。移行が中断した場合は関数と登録が対応する状態を保ち、無関係な登録を削除しないでください。
 
+旧固定店舗版からは運用版へ切り替える前に[店舗マスターの移行](store-master.md)が必要です。
+
 ## 公開範囲と権限
 
-運用版のトップレベルで末尾に `_` がない入口は14件です。呼び出し制限は画面のボタンの有無に依存しません。
+運用版のトップレベルで末尾に `_` がない入口は15件です。呼び出し制限は画面のボタンの有無に依存しません。
 
 | 機能 | 入口 |
 | --- | --- |
 | 表示・集計 | `doGet`、`getHeadquartersPreview`、`recalculateHeadquartersReport` |
-| 店舗 | `getStoreAccounts`、`saveStoreAccount` |
+| 店舗 | `getStoreAccounts`、`saveStoreAccount`、`saveStoreChange` |
 | 履歴・営業日・CSV | `getResponseHistory`、`setResponseCancellation`、`previewBusinessDateChange`、`saveBusinessDateChange`、`exportHistoryCsv` |
 | Chatwork | `sendChatworkReport`、`getChatworkSettings`、`saveChatworkSettings`、`getChatworkHistory` |
 
-3トリガーと内部処理の末尾は `_` で、画面から直接呼び出せません。管理用入口を含む保守版は23件です。テスト用の開発URLは編集権限と最新ソースの影響を受けます。開発URLを利用者に案内せず、編集者も限定してください。利用者の認可はデプロイ設定に依存します。
+3トリガーと内部処理の末尾は `_` で、画面から直接呼び出せません。管理用入口を含む保守版は26件です。テスト用の開発URLは編集権限と最新ソースの影響を受けます。開発URLを利用者に案内せず、編集者も限定してください。利用者の認可はデプロイ設定に依存します。
 
 `gas/appsscript.json` は日本時間、V8。両版で `forms`（フォーム）、`spreadsheets`（ブック）、`script.external_request`（Chatwork）、`script.scriptapp`（保守時のトリガー管理）を共有します。新規権限の追加・変更は利用者による確認と必要な再承認後に限ります。
 

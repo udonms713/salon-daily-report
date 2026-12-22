@@ -62,6 +62,7 @@ function salonSendTime_() {
 
 // 通信前に永続化し、確定時もこの行の結果欄だけを更新する。
 function salonDeliverReport_(target, preview, config, automatic, ledger) {
+  var targetMaster=salonMaster_().version;
   var sheet = ledger.sheet;
   if (ledger.id === "NEW") {
     sheet = target.ss.insertSheet(SALON_SEND_SHEET_);
@@ -90,7 +91,7 @@ function salonDeliverReport_(target, preview, config, automatic, ledger) {
     var now = salonChatworkConfig_();
     checked = salonSendRows_(target.ss, true);
     if (checked.error || checked.id !== String(sheet.getSheetId())) throw new Error("送信履歴の変更");
-    if ((automatic && (PropertiesService.getScriptProperties().getProperty(SALON_AUTO_KEY_) !== "ON" ||
+    if (salonMaster_(true).version !== targetMaster || (automatic && (PropertiesService.getScriptProperties().getProperty(SALON_AUTO_KEY_) !== "ON" ||
         preview.businessDate !== SalonDailyReport.getYesterdayInJapan())) || now.room !== config.room || now.token !== config.token ||
         sheet.getRange(n, 1).getValue() !== id ||
         salonWebSnapshot_(target.preview.getRange("B4:C8").getValues()) !== preview.snapshot) {

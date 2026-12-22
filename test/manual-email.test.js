@@ -129,7 +129,7 @@ for (const linked of [false, true]) {
 }
 
 test("未確認状態で届いたイベントは店舗未確定の要確認として保持し、集計しない", () => {
-  const env = createFakeGoogle(); env.context.setupTestEnvironment(); env.chooseVerifiedEmail(); register(env);
+  const env = createFakeGoogle(); env.context.setupTestEnvironment(); env.context.installSampleStores(); env.chooseVerifiedEmail(); register(env);
   env.submitForm(fields(), "staff@example.test");
   const row = savedRows(env)[0]; assert.equal(row[5], "要確認"); assert.equal(row[3], ""); assert.equal(row[4], "");
   assert.match(env.context.previewReport("2026-12-10"), /提出店舗数：0／12店舗/);
@@ -146,7 +146,7 @@ test("確認前の遅延回答と確認時刻ちょうどの回答を除外し�
 });
 
 test("確認前に要確認で保存した回答IDを確認後に再処理しても二重保存・自動採用しない", () => {
-  const env = createFakeGoogle(); env.context.setupTestEnvironment(); env.chooseVerifiedEmail(); register(env);
+  const env = createFakeGoogle(); env.context.setupTestEnvironment(); env.context.installSampleStores(); env.chooseVerifiedEmail(); register(env);
   const event = env.submitForm(fields(), "staff@example.test", new Date(env.state.now - 1), "already-reviewed");
   const before = JSON.stringify(savedRows(env)); env.state.now += 10000; env.context.confirmEmailCollectionSetup();
   env.context.onSalonFormSubmit_(event);

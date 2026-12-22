@@ -14,7 +14,7 @@ function demo(now = Date.now(), dates = false) {
   setup.context.setupDailyReports();
   const email = i => "staff" + (i + 1) + "@example.test";
   stores.forEach((s, i) => setup.accountsSheet().getRange(i + 2, 3).setValue(email(i)));
-  setup.accountsSheet().getRange(14, 1, 1, 3).setValues([[stores[0].id, stores[0].name, "sub@example.test"]]);
+  setup.accountsSheet().getRange(stores.length+2, 1, 1, 3).setValues([[stores[0].id, stores[0].name, "sub@example.test"]]);
   const env = createFakeGoogle({ maintenance: false, persisted: setup.exportPersistentState() });
   env.state.now = now;
   const c = env.context, day = n => getYesterdayInJapan(new Date(now - n * 86400000));
@@ -116,14 +116,25 @@ function dateDemo(now = Date.now()) {
   return env;
 }
 
+function emptyDemo(now = Date.now()) {
+  const setup = createFakeGoogle();
+  setup.state.now = now;
+  setup.setupReady(false);
+  setup.context.setupDailyReports();
+  const env = createFakeGoogle({ maintenance: false, persisted: setup.exportPersistentState() });
+  env.state.now = now;
+  return env;
+}
+
 function serve() {
-  const env = dateDemo();
+  const empty = process.argv.includes("--empty");
+  const env = empty ? emptyDemo() : dateDemo();
   // 直近の回答に加え、先月末の明細で月をまたぐ出力を確認する。
   const today = getYesterdayInJapan(new Date(env.state.now + 86400000));
   const previous = new Date(Date.parse(today.slice(0,7) + "-01T00:00:00Z") - 86400000).toISOString().slice(0,10);
-  env.submitForm({businessDate:previous, salesYen:48200, visitors:12, sameDayCancellations:1,
+  if (!empty) env.submitForm({businessDate:previous, salesYen:48200, visitors:12, sameDayCancellations:1,
     notes:'受付, "備品"の確認\n翌月に引き継ぎます。'}, "staff1@example.test", new Date(previous + "T21:30:00+09:00"));
-  const allowed = ["getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "simulateMorning",
+  const allowed = ["saveStoreChange","getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "simulateMorning",
     "sendChatworkReport","getHeadquartersPreview","recalculateHeadquartersReport","getStoreAccounts",
     "saveStoreAccount","getResponseHistory","setResponseCancellation",
     "previewBusinessDateChange","saveBusinessDateChange","exportHistoryCsv"];
@@ -178,4 +189,4 @@ function serve() {
   });
 }
 if (require.main === module) serve();
-module.exports = { demo, deliveryDemo, dateDemo };
+module.exports = { demo, deliveryDemo, dateDemo, emptyDemo };

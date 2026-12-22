@@ -20,11 +20,17 @@ function salonWebGeneratedAt_(value) {
 /** Web画面から呼ぶ読取専用入口。Date等を返さず、JSON転送可能な値だけを返す。 */
 function salonReadHeadquartersPreview_(target, room, ledger) {
       // C4/C5/C6/B8を1回の読取で取得する。書込側と同じロックを使う。
+      var master=salonMaster_();
       var values = target.preview.getRange("B4:C8").getValues();
-      var result = { businessDate: "", yesterday: SalonDailyReport.getYesterdayInJapan(),
+      var result = { label:master.config.label(SalonSheetAdapter.businessDateFromCell(new Date())), businessDate: "", yesterday: SalonDailyReport.getYesterdayInJapan(),
         snapshot: salonWebSnapshot_(values),
         status: typeof values[1][1] === "string" ? values[1][1] : "状態不明",
         generatedAt: "", report: "", canCopy: false, warning: "", message: "" };
+      if (!master.config.all.length) {
+        result.businessDate=result.yesterday;
+        result.status="店舗未登録"; result.message="店舗管理で最初の店舗を登録してください。";
+        return result;
+      }
       if (values[3][1] === true) {
         result.status = "日付変更・再集計待ち";
         result.message = "スプレッドシートの再集計待ちです。処理後に再読み込みしてください。";
@@ -44,7 +50,10 @@ function salonReadHeadquartersPreview_(target, room, ledger) {
       }
       var report = values[4][0];
       var lines = typeof report === "string" ? report.split(/\r\n|\n|\r/) : [];
-      if (lines[0] !== "サロン12店舗 日報集計" || lines[1] !== "対象日：" + result.businessDate) {
+      var label = master.config.label(result.businessDate);
+      result.label=label;
+      var savedVersion=master.props.getProperty("salon.previewMaster");
+      if ((savedVersion && savedVersion!==master.version) || lines[0] !== (label ? label+" " : "")+"日報集計" || lines[1] !== "対象日：" + result.businessDate) {
         result.status = "対象日不一致";
         result.message = "対象営業日と報告文の日付が一致しないか、報告文を確認できません。シートで再集計してください。";
         return result;
@@ -59,6 +68,10 @@ function salonReadHeadquartersPreview_(target, room, ledger) {
       result.report = report; // 改行・空白を含めてシートの全文をそのまま渡す。
       result.canCopy = true;
       try {
+        if (!salonStoresOn_(result.businessDate).length) {
+          result.chatwork={status:"対象店舗なし",canSend:false};
+          return result;
+        }
         result.chatwork = salonSendStatus_(target.ss, result, room, ledger);
       } catch (_) {
         result.chatwork = { status: "送信履歴要確認", canSend: false };

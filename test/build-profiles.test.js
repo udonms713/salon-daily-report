@@ -19,7 +19,8 @@ const excluded = [
   "salonManagedSheet_", "salonAccountsSheet_", "salonMigrateLegacyForm_", "salonEnsureSubmitTrigger_",
   "setupTestEnvironment", "salonSetup_", "confirmEmailCollectionSetup", "resetEmailCollectionConfirmation",
   "previewReport", "previewFromSheet", "setupDailyReports", "verifySheetScenarios", "prepareSmokeTest",
-  "verifySmokeTest", "headers", "previewFromRows"
+  "verifySmokeTest", "headers", "previewFromRows", "salonInitMaster_", "salonSeedStores_",
+  "salonMigrateStores_", "salonUpgradeLabel_", "migrateStoreMaster", "installSampleStores"
 ];
 const handlers = ["onSalonFormSubmit_", "runDailyReports_", "onDailyReportEdit_"];
 const directory = maintenance => maintenance ? "apps-script-maintenance" : "apps-script";
@@ -47,7 +48,7 @@ function fields(record) {
 // この関数から持ち出すのは構造化クローン可能な永続データだけ。保守VMは返さない。
 function preparedData({ confirmed = true } = {}) {
   const env = createFakeGoogle({ maintenance: true });
-  if (confirmed) env.setupReady(); else env.context.setupTestEnvironment();
+  if (confirmed) env.setupReady(); else {env.context.setupTestEnvironment();env.context.installSampleStores();}
   env.context.setupDailyReports();
   const sheet = preview(env);
   sheet.id = 0;
@@ -74,6 +75,10 @@ const historyFunctions = ["salonHistoryRecords_","salonHistoryKey_","salonHistor
   "salonDateLedger_","salonApplyDateMove_","salonDateCandidates_","salonDateImpact_","salonDatePlan_",
   "previewBusinessDateChange","saveBusinessDateChange","requireValid","impacts"];
 function checkAccountFunctions(declared, originalCount) {
+  const dynamic=["salonEditorVersion_","salonInvalidateStores_","salonProtectedStores_","salonDeleteStore_","salonBatchMaster_","shortName","businessDay","displayName","compileTimeline","effective","salonMaster_","salonStoresOn_","salonWriteChanges_","salonStoreView_","saveStoreChange"];
+  if(originalCount===68) dynamic.push("salonUpgradeLabel_","salonMigrateStores_","salonInitMaster_","salonSeedStores_","migrateStoreMaster","installSampleStores");
+  for (const name of dynamic) assert.equal(declared.filter(n=>n===name).length,1,name);
+  declared=declared.filter(n=>!dynamic.includes(n));
   const csv = ["salonCsvDays_", "salonCsvMonthly_", "salonCsvContacts_", "salonCsvTotals_",
     "salonCsvRows_", "salonCsvField_", "exportHistoryCsv"];
   for (const name of csv) assert.equal(declared.filter(n => n === name).length, 1, name);
@@ -89,13 +94,13 @@ function checkAccountFunctions(declared, originalCount) {
   assert.equal(declared.filter(n => !accountFunctions.includes(n)).length, originalCount);
 }
 
-test("運用版は従来48関数とアカウント関連6関数・回答履歴関数を持ち、指定20関数・検証データ・期待文を含まない", () => {
+test("運用版は従来48関数とアカウント関連6関数・回答履歴関数を持ち、指定26関数・検証データ・期待文を含まない", () => {
   const source = code(false), declared = names(source), context = compile(false);
   checkAccountFunctions(declared, 48);
   for (const local of ["requireValid", "impacts"]) assert.equal(typeof context[local], "undefined");
   assert.equal(new Set(declared).size, declared.length);
   for (const name of excluded) assert.ok(!declared.includes(name), name);
-  assert.doesNotMatch(source, /SalonVerificationCases|SalonSheetVerification|sample-2026|検証_ケース/);
+  assert.doesNotMatch(source, /SalonDemo|salon-01|サロンこもれび|migrateStoreMaster|installSampleStores|SalonVerificationCases|SalonSheetVerification|sample-2026|検証_ケース/);
   for (let number = 1; number <= 4; number++) {
     const expected = fs.readFileSync(path.join(ROOT, `test/expected/case-${number}.txt`), "utf8");
     assert.ok(!source.includes(JSON.stringify(expected)), "固定期待文を埋め込まない");
@@ -113,7 +118,7 @@ test("保守検証版は従来68関数・追加6関数・回答履歴関数と4�
   for (const [name, value] of Object.entries(operation).filter(([, value]) => typeof value === "function")) {
     assert.equal(String(maintenance[name]), String(value), name + "は同じ実装");
   }
-  for (const namespace of ["SalonDailyReport", "SalonSheetAdapter", "SalonAccounts"]) {
+  for (const namespace of ["SalonDailyReport", "SalonSheetAdapter", "SalonAccounts","StoreTimeline"]) {
     for (const [name, value] of Object.entries(operation[namespace]).filter(([, value]) => typeof value === "function")) {
       assert.equal(String(maintenance[namespace][name]), String(value), namespace + "." + name);
     }
@@ -162,6 +167,8 @@ test("両出力は正本と一致し、HTML/CSS/JS・4権限・通信処理が�
     assert.equal(all.length, new Set(all).size);
     assert.ok(!all.includes("runChatworkTest"));
   }
+  assert.deepEqual(JSON.parse(buildArtifacts()["appsscript.json"]).dependencies.enabledAdvancedServices,
+    [{userSymbol:"Sheets",serviceId:"sheets",version:"v4"}]);
   assert.deepEqual(JSON.parse(buildArtifacts()["appsscript.json"]).oauthScopes,
     ["https://www.googleapis.com/auth/forms", "https://www.googleapis.com/auth/script.scriptapp", "https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/script.external_request"]);
 });
@@ -255,8 +262,8 @@ for (const maintenance of [false, true]) {
     const expected = fs.readFileSync(path.join(ROOT, `test/expected/case-${number}.txt`), "utf8");
     assert.equal(env.context.runDailyReports_() + "\n", expected);
     assert.equal(preview(env).getRange("C4").getValue(), "2026-12-10");
-    const result = env.context.SalonDailyReport.aggregateDailyReports({ stores: env.context.SalonStores,
-      submissions: env.context.SalonAccounts.savedRowsToSubmissions(before, env.context.SalonStores), targetDate: "2026-12-10" });
+    const result = env.context.SalonDailyReport.aggregateDailyReports({ stores: env.context.salonStoresOn_("2026-12-10"),
+      submissions: env.context.SalonAccounts.savedRowsToSubmissions(before, env.context.salonStoresOn_("2026-12-10")), targetDate: "2026-12-10" });
     const totals = [[120000, 240, 12], [110000, 220, 11], [110000, 220, 11], [122000, 242, 11]][number - 1];
     assert.deepEqual(plain(result.totals), { salesYen: totals[0], visitors: totals[1], sameDayCancellations: totals[2] });
     assert.equal(result.submittedCount, number === 2 ? 11 : 12);

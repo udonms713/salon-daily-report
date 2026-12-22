@@ -1,6 +1,6 @@
 // 運用版：自動生成。直接編集せず npm run build:gas を実行してください。
 
-// 正本：src/report.js, src/sheet-adapter.js, src/account-input.js, src/account-resolver.js, config/stores.json, gas/runtime.js, gas/web.js, gas/web-accounts.js, gas/web-history.js, gas/web-chatwork.js, gas/business-date.js, gas/csv.js
+// 正本：src/report.js, src/sheet-adapter.js, src/account-input.js, src/account-resolver.js, src/store-timeline.js, gas/store-master.js, gas/store-delete.js, gas/runtime.js, gas/web.js, gas/web-accounts.js, gas/web-history.js, gas/web-chatwork.js, gas/business-date.js, gas/csv.js
 
 // 初期構築・保守・検証用ソースと検証データは含みません。
 
@@ -16,7 +16,6 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  var STORE_COUNT = 12;
   var METRICS = ["salesYen", "visitors", "sameDayCancellations"];
   var LABELS = {
     salesYen: "売上金額",
@@ -32,8 +31,8 @@
   }
 
   function validateStores(stores) {
-    if (!Array.isArray(stores) || stores.length !== STORE_COUNT) {
-      throw new TypeError("店舗マスターには架空の12店舗を登録してください。");
+    if (!Array.isArray(stores)) {
+      throw new TypeError("店舗マスターは配列で指定してください。");
     }
     var ids = new Set();
     var names = new Set();
@@ -158,6 +157,7 @@
 
     var result = {
       targetDate: targetDate,
+      label: options.label || "",
       totalStores: stores.length,
       submittedCount: latestByStore.size,
       missingStores: [],
@@ -187,13 +187,13 @@
   function formatReport(result) {
     function number(value) { return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
     var lines = [
-      "サロン12店舗 日報集計",
+      (result.label ? result.label + " " : "") + "日報集計",
       "対象日：" + result.targetDate,
       "提出店舗数：" + result.submittedCount + "／" + result.totalStores + "店舗",
       "未提出店舗：" + (result.missingStores.length
         ? result.missingStores.map(function (store) { return store.name; }).join("、") : "なし"),
       "",
-      result.submittedCount === result.totalStores ? "全店合計" : "提出済み店舗の合計",
+      result.totalStores === 0 ? "集計対象店舗なし" : result.submittedCount === result.totalStores ? "全店合計" : "提出済み店舗の合計",
       "売上金額（税込）：" + number(result.totals.salesYen) + "円",
       "来店客数：" + number(result.totals.visitors) + "人",
       "当日キャンセル件数：" + number(result.totals.sameDayCancellations) + "件",
@@ -431,11 +431,21 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     if (matched.status === "照合済み") {
       try {
         input.businessDate = adapter.businessDateFromCell(input.businessDate);
+        var entry = stores.find(function (s) { return s.id === matched.storeId; });
+        if (entry.events) {
+          var period = entry.events.filter(function (e) { return e.date <= input.businessDate; }).pop();
+          if (!period || !period.active) throw Error("集計対象期間外です。");
+          matched.storeName = period.name;
+        }
         ["salesYen", "visitors", "sameDayCancellations"].forEach(function (key) { input[key] = adapter.integerFromCell(input[key]); });
         report.createSubmission(Object.assign({ storeId: matched.storeId }, input), {
           id: metadata.responseId, submittedAt: adapter.timestampFromCell(metadata.submittedAt)
         }, stores);
-      } catch (error) { matched = review("日報の入力エラー：" + error.message); }
+      } catch (error) {
+        // 照合できた店舗IDを履歴保護のため保持する。要確認は集計・営業日訂正の対象外。
+        matched.status="要確認";
+        matched.reason="日報の入力エラー：" + error.message;
+      }
     }
     return [metadata.responseId, metadata.submittedAt, normalizeEmail(metadata.email), matched.storeId, matched.storeName,
       matched.status, matched.reason].concat(FORM_FIELDS.map(function (field) { return input[field.key]; }));
@@ -452,7 +462,9 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
       try {
         if (row[index[5]] !== "照合済み") throw new TypeError("照合状態が不正です。");
         var storeId = row[index[3]];
-        if (!canonical.has(storeId) || canonical.get(storeId) !== row[index[4]]) throw new TypeError("店舗IDと店舗名が一致しません。");
+        var original = stores.find(function (s) {return s.id === storeId;});
+        if (!canonical.has(storeId) || (canonical.get(storeId) !== row[index[4]] &&
+            !(original.events && original.events.some(function (e) {return e.name === row[index[4]];})))) throw new TypeError("店舗IDと店舗名が一致しません。");
         var fields = { storeId: storeId };
         FORM_FIELDS.forEach(function (field, position) { fields[field.key] = row[index[position + 7]]; });
         fields.businessDate = adapter.businessDateFromCell(fields.businessDate);
@@ -470,56 +482,90 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
 });
 
 
-var SalonStores = [
-  {
-    "id": "salon-01",
-    "name": "サロンこもれび 青葉店"
-  },
-  {
-    "id": "salon-02",
-    "name": "サロンこもれび 桜台店"
-  },
-  {
-    "id": "salon-03",
-    "name": "サロンこもれび 若葉店"
-  },
-  {
-    "id": "salon-04",
-    "name": "サロンこもれび ひばり店"
-  },
-  {
-    "id": "salon-05",
-    "name": "サロンこもれび 花丘店"
-  },
-  {
-    "id": "salon-06",
-    "name": "サロンこもれび 月見店"
-  },
-  {
-    "id": "salon-07",
-    "name": "サロンこもれび 星川店"
-  },
-  {
-    "id": "salon-08",
-    "name": "サロンこもれび 森野店"
-  },
-  {
-    "id": "salon-09",
-    "name": "サロンこもれび 風町店"
-  },
-  {
-    "id": "salon-10",
-    "name": "サロンこもれび 陽向店"
-  },
-  {
-    "id": "salon-11",
-    "name": "サロンこもれび 水辺店"
-  },
-  {
-    "id": "salon-12",
-    "name": "サロンこもれび 虹坂店"
+/* 店舗の変更履歴を営業日ごとの状態に変換する。Node、Web、GASで共用。 */
+var StoreTimeline = (function () {
+  "use strict";
+  function businessDay(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d$/.test(value) || value.startsWith("0000") ||
+        !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) {
+      throw Error("実在する適用日を指定してください。");
+    }
+    return value;
   }
-];
+
+  function displayName(value) {
+    if (typeof value !== "string" || !value.trim() || value !== value.trim() ||
+        /^[=+@'−-]|[\x00-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>\[\]]/u.test(value.normalize("NFKC"))) {
+      throw Error("名称の空白、制御文字、記号、数式の開始文字を確認してください。");
+    }
+    return value;
+  }
+
+  function compileTimeline(rows) {
+    var byId = new Map(), owners = new Map(), titles = [];
+    rows.forEach(function (row) {
+      if (!Array.isArray(row) || row.length !== 5 || row.some(function (v) { return typeof v !== "string"; })) throw Error("店舗履歴の形式が不正です。");
+      var id = row[0], name = displayName(row[1]), action = row[2], date = businessDay(row[3]), time = row[4];
+      if (!Number.isFinite(Date.parse(time))) throw Error("登録日時を確認してください。");
+      if (action === "title") {
+        if (id || (titles.length && date < titles[titles.length-1].date)) throw Error("表示名の適用日が前回より前です。");
+        titles.push({date:date,name:name});
+        return;
+      }
+      var store = byId.get(id);
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) throw Error("店舗IDを確認してください。");
+      if (action === "add") {
+        if (store) throw Error("登録済みの店舗です。");
+        store = {id:id, events:[], registered:time, start:date, original:name};
+        byId.set(id,store);
+      } else {
+        if (!store || !["rename","stop","resume"].includes(action)) throw Error("対象店舗または操作が不正です。");
+        if (date < store.last || (action !== "rename" && date <= store.since)) throw Error("直近の適用日と営業期間を確認してください。");
+        if (action === "rename" ? name === store.name : name !== store.name || (action === "stop") !== store.active) {
+          throw Error("変更前後の名称または営業状態が不正です。");
+        }
+      }
+      var key = name.normalize("NFKC").toLowerCase().replace(/\s/g,"");
+      if (owners.has(key) && owners.get(key) !== id) throw Error("過去または現在の店舗名と重複しています。");
+      owners.set(key,id);
+      if (action !== "rename") {
+        store.active = action !== "stop";
+        store.since = date;
+      }
+      store.last = date;
+      store.updated = time;
+      store.name = name;
+      store.events.push({date:date,action:action,name:name,active:store.active});
+    });
+    var all = Array.from(byId.values());
+    function effective(list,date) {
+      for (var i=list.length-1;i>=0;i--) if (list[i].date<=date) return list[i];
+    }
+    return {
+      all:all, titles:titles,
+      at:function (id,date) { var s=byId.get(id); return s && effective(s.events,date); },
+      label:function (date) { var t=effective(titles,date); return t ? t.name : ""; },
+      stores:function (date) {
+        businessDay(date);
+        var stores=[];
+        all.forEach(function (s) {
+          var e=effective(s.events,date);
+          if (e && e.active) stores.push({id:s.id,name:e.name});
+        });
+        return stores;
+      }
+    };
+  }
+  // 全店に同じ接頭語がある場合だけ短縮する。個別名称中の空白は保持する。
+  function shortName(store,stores) {
+    var match=/^\S+\s+/.exec(store.name);
+    if (!match || stores.length<2 || !stores.every(function(s){return s.name.startsWith(match[0]);})) return store.name;
+    return store.name.slice(match[0].length);
+  }
+  return {compile:compileTimeline, date:businessDay, name:displayName, shortName:shortName};
+})();
+if (typeof module === "object" && module.exports) module.exports = StoreTimeline;
+
 
 /* Google専用の入出力。店舗マスターと集計処理はビルド時に共通ソースから取り込む。 */
 var SALON_KEYS_ = {
@@ -539,7 +585,8 @@ var SALON_DAILY_HOUR_ = 8;
 function salonWithLock_(action) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { return action(); } finally { lock.releaseLock(); }
+  storeCache_=null;
+  try { return action(); } finally { storeCache_=null; lock.releaseLock(); }
 }
 
 
@@ -732,7 +779,7 @@ function onSalonFormSubmit_(event) {
         metadata.emailSetupConfirmed = false;
         metadata.emailConfirmationError = "管理者の設定確認日時以前に送信された回答です。再回答してください。";
       }
-      var row = SalonAccounts.createSavedRow(fields, metadata, environment.accounts.getDataRange().getValues(), SalonStores);
+      var row = SalonAccounts.createSavedRow(fields, metadata, environment.accounts.getDataRange().getValues(), salonMaster_().config.all);
       // setValuesは先頭=を数式として解釈するため、自由記述は文字列として保存する。
       var literal = row.map(function (value) { return typeof value === "string" && value.charAt(0) === "=" ? "'" + value : value; });
       phase = "書き込み範囲の確認";
@@ -815,6 +862,7 @@ function salonPreview_(environment, targetDate, mode, calculated) {
     }
     sheet.getRange("C4").setNumberFormat("@").setValue(date);
     sheet.getRange("B8").setValue(output.message);
+    environment.properties.setProperty("salon.previewMaster",salonMaster_().version);
     sheet.getRange("C6").setValue(Utilities.formatDate(new Date(), SalonSheetAdapter.TIME_ZONE, "yyyy-MM-dd HH:mm:ss"));
     sheet.getRange("C5").setValue("生成済み（" + (mode || "手動再集計") + "）");
     console.log((mode === "自動集計" ? "自動集計" : "手動再集計") + " " + date + " 提出" + result.submittedCount + "店舗");
@@ -912,9 +960,8 @@ function onDailyReportEdit_(event) {
 }
 
 function salonAccountNameFormula_() {
-  return '=ARRAYFORMULA(IF(A2:A="","",IFNA(VLOOKUP(A2:A,{' + SalonStores.map(function (store) {
-    return [store.id, store.name].map(function (text) { return '"' + text.replace(/"/g, '""') + '"'; }).join(",");
-  }).join(";") + '},2,FALSE),"未登録の店舗ID")))';
+  // 最新の登録名を表示する。営業日の名称は履歴から別に解決する。
+  return `=ARRAYFORMULA(IF(A2:A="","",IFNA(VLOOKUP(A2:A,SORT('店舗マスター'!A2:B,ROW('店舗マスター'!A2:A),FALSE),2,FALSE),"未登録の店舗ID")))`;
 }
 
 
@@ -940,11 +987,17 @@ function salonWebGeneratedAt_(value) {
 /** Web画面から呼ぶ読取専用入口。Date等を返さず、JSON転送可能な値だけを返す。 */
 function salonReadHeadquartersPreview_(target, room, ledger) {
       // C4/C5/C6/B8を1回の読取で取得する。書込側と同じロックを使う。
+      var master=salonMaster_();
       var values = target.preview.getRange("B4:C8").getValues();
-      var result = { businessDate: "", yesterday: SalonDailyReport.getYesterdayInJapan(),
+      var result = { label:master.config.label(SalonSheetAdapter.businessDateFromCell(new Date())), businessDate: "", yesterday: SalonDailyReport.getYesterdayInJapan(),
         snapshot: salonWebSnapshot_(values),
         status: typeof values[1][1] === "string" ? values[1][1] : "状態不明",
         generatedAt: "", report: "", canCopy: false, warning: "", message: "" };
+      if (!master.config.all.length) {
+        result.businessDate=result.yesterday;
+        result.status="店舗未登録"; result.message="店舗管理で最初の店舗を登録してください。";
+        return result;
+      }
       if (values[3][1] === true) {
         result.status = "日付変更・再集計待ち";
         result.message = "スプレッドシートの再集計待ちです。処理後に再読み込みしてください。";
@@ -964,7 +1017,10 @@ function salonReadHeadquartersPreview_(target, room, ledger) {
       }
       var report = values[4][0];
       var lines = typeof report === "string" ? report.split(/\r\n|\n|\r/) : [];
-      if (lines[0] !== "サロン12店舗 日報集計" || lines[1] !== "対象日：" + result.businessDate) {
+      var label = master.config.label(result.businessDate);
+      result.label=label;
+      var savedVersion=master.props.getProperty("salon.previewMaster");
+      if ((savedVersion && savedVersion!==master.version) || lines[0] !== (label ? label+" " : "")+"日報集計" || lines[1] !== "対象日：" + result.businessDate) {
         result.status = "対象日不一致";
         result.message = "対象営業日と報告文の日付が一致しないか、報告文を確認できません。シートで再集計してください。";
         return result;
@@ -979,6 +1035,10 @@ function salonReadHeadquartersPreview_(target, room, ledger) {
       result.report = report; // 改行・空白を含めてシートの全文をそのまま渡す。
       result.canCopy = true;
       try {
+        if (!salonStoresOn_(result.businessDate).length) {
+          result.chatwork={status:"対象店舗なし",canSend:false};
+          return result;
+        }
         result.chatwork = salonSendStatus_(target.ss, result, room, ledger);
       } catch (_) {
         result.chatwork = { status: "送信履歴要確認", canSend: false };
@@ -1048,7 +1108,8 @@ function salonAccountState_() {
       formulas[0].some(Boolean) || formulas[1][1] !== salonAccountNameFormula_() || range.isPartOfMerge()) {
     throw new Error("店舗アカウントの列または店舗名の数式を確認してください。");
   }
-  var stores = SalonStores.map(function (store) { return { id: store.id, name: store.name, emails: [] }; });
+  var master=salonMaster_();
+  var stores = master.config.all.map(function (store) { return { id: store.id, name: store.name, emails: [] }; });
   var rows = [];
   values.slice(1).forEach(function (row, i) {
     if (formulas[i + 1][0] || formulas[i + 1][2] || (i && formulas[i + 1][1])) {
@@ -1056,21 +1117,21 @@ function salonAccountState_() {
     }
     if (row.every(function (cell) { return cell === ""; })) return;
     var store = stores.find(function (item) { return item.id === row[0]; });
-    if (!store || (row[1] && row[1] !== store.name) || typeof row[2] !== "string") {
+    if (!store || (row[1] && !master.config.all.find(function (s) {return s.id===store.id;}).events.some(function (e) {return e.name===row[1];})) || typeof row[2] !== "string") {
       throw new Error("店舗アカウントの登録内容を確認してください。");
     }
     var email = SalonAccountInput.normalizeEmail(row[2]);
     if (email) store.emails.push(email);
     rows.push({ number: i + 2, id: store.id, email: email, raw: row[2] });
   });
-  var version = salonDigest_([ssId, sheetId, properties.getProperty(SALON_KEYS_.accountsVersion), rows]);
+  var version = salonDigest_([master.version,ssId, sheetId, properties.getProperty(SALON_KEYS_.accountsVersion), rows]);
   stores.forEach(function (store) { store.snapshot = salonDigest_([store.id, version]); });
   return { stores: stores, rows: rows, sheet: sheet, properties: properties };
 }
 
-function getStoreAccounts() {
+function getStoreAccounts(manage) {
   try {
-    return salonWithLock_(function () { return salonAccountState_().stores; });
+    return salonWithLock_(function () { return manage === true ? salonStoreView_() : salonAccountState_().stores; });
   } catch (error) {
     throw new Error("店舗アカウントを取得できません。シートの設定を確認して再読み込みしてください。");
   }
@@ -1095,7 +1156,7 @@ function saveStoreAccount(request) {
       if (!target && request.action !== "add") return conflict;
       var sheet = state.sheet;
       var number = target ? target.number : (state.rows.length ? state.rows[state.rows.length - 1].number + 1 : 2);
-      if (number > sheet.getMaxRows()) return { saved: false, message: "登録用の空き行がありません。" };
+      if (number > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),100);
       var line = sheet.getRange(number, 1, 1, 3);
       if (line.isPartOfMerge()) return { saved: false, message: "登録欄のセル結合を確認してください。" };
       // ScriptLock の対象外である直接編集も、書込み直前に一覧と対象行を再確認する。
@@ -1124,14 +1185,15 @@ function saveStoreAccount(request) {
 var SALON_HISTORY_NAME_ = "回答取消履歴";
 var SALON_HISTORY_HEADERS_ = ["回答ID", "回答照合値", "操作", "操作日時"];
 
-function salonHistoryRecords_(env) {
+function salonHistoryRecords_(env, guard) {
+  var master=salonMaster_().config;
   var legacyId = env.properties.getProperty(SALON_KEYS_.legacyResponse);
   var legacy = legacyId ? salonSheetById_(env.ss, legacyId) : env.response;
   var values = legacy.getDataRange().getValues();
   var rows = values[0].indexOf("店舗名") < 0 ? [] :
-    SalonSheetAdapter.rowsToSubmissions(values, { stores: SalonStores, sheetId: legacy.getSheetId() });
+    SalonSheetAdapter.rowsToSubmissions(values, { stores: master.all.map(function (s) {return {id:s.id,name:s.original};}), sheetId: legacy.getSheetId() });
   var saved = env.saved.getDataRange().getValues();
-  var accepted = SalonAccounts.savedRowsToSubmissions(saved, SalonStores);
+  var accepted = SalonAccounts.savedRowsToSubmissions(saved, master.all);
   var columns = SalonAccounts.SAVED_HEADERS.map(function (name) { return saved[0].indexOf(name); });
   var byId = new Map(accepted.map(function (item) { return [item.id, item]; }));
   saved.slice(1).forEach(function (row) {
@@ -1140,6 +1202,7 @@ function salonHistoryRecords_(env) {
     if (!v[0]) throw new Error("日報保存の回答IDがありません。");
     var id = "account:" + v[0];
     var item = byId.get(id);
+    if (guard) guard(v);
     if (v[5] === "要確認") {
       // 正しい店舗が未確定のため、現在のアカウント表から推定しない。
       var date;
@@ -1188,7 +1251,7 @@ function salonHistoryKey_(r) {
 }
 
 function salonHistoryDay_(rows, date) {
-  return SalonDailyReport.aggregateDailyReports({ stores: SalonStores, targetDate: date,
+  return SalonDailyReport.aggregateDailyReports({ stores: salonStoresOn_(date), label:salonMaster_().config.label(date), targetDate: date,
     submissions: salonDateCandidates_(rows, date) });
 }
 
@@ -1215,35 +1278,41 @@ function salonHistoryWeek_(rows, end) {
     var date = new Date(Date.parse(last + "T00:00:00Z") - i * 86400000).toISOString().slice(0, 10);
     var group = rows.filter(function (r) { return r.businessDate === date && !r.review; });
     var result = salonHistoryDay_(group, date);
-    var cells = SalonStores.map(function (store) {
+    var cells = salonMaster_().config.all.map(function (store) {
+      var at=salonMaster_().config.at(store.id,date);
+      if (!at || !at.active) return {state:"outside",sales:null,count:0,warning:false};
       var records = group.filter(function (r) { return r.storeId === store.id; });
       var current = result.selectedSubmissions.find(function (r) { return r.storeId === store.id; });
       var warning = records.some(function (r) { return !r.cancelledAt && salonHistoryWarning_(r); });
       // 通信で null の項目が省略されても、採用結果を金額とは独立して伝える。
       var state = current ? "submitted" : records.length ? "cancelled" : "missing";
       var cell = { state: state, sales: current ? current.salesYen : null, count: records.length, warning: warning };
+      if (at.name!==(salonMaster_().config.at(store.id,last)||{}).name) cell.name=at.name;
       if (records.some(function (r) { return r.dateStack && r.dateStack.length; })) cell.dateAdjusted = true;
       return cell;
     });
     // 日報本文と同じ採用済みの連絡事項だけを、店舗IDで参照できる形で渡す。
     var notes = {};
     result.contacts.forEach(function (contact) { notes[contact.storeId] = contact.text; });
-    days.push({ date: date, cells: cells, submitted: result.submittedCount, totals: result.totals, notes: notes });
+    days.push({ date: date, cells: cells, total:result.totalStores, submitted: result.submittedCount, totals: result.totals, notes: notes });
   }
   var alerts = rows.filter(function (row) { return row.review || (!row.cancelledAt && salonHistoryWarning_(row)); })
-    .map(function (r) { return { storeId: r.storeId, date: r.businessDate, time: salonHistoryTime_(r.submittedAt),
+    .map(function (r) { return { storeName:(salonMaster_().config.at(r.storeId,r.businessDate)||{}).name || "", storeId: r.storeId, date: r.businessDate, time: salonHistoryTime_(r.submittedAt),
       review: !!r.review, cancelled: !!r.cancelledAt, warning: !!salonHistoryWarning_(r) }; })
     .sort(function (a, b) { return b.time.localeCompare(a.time); });
-  return { stores: SalonStores, days: days, alerts: alerts };
+  return { stores: salonMaster_().config.all.map(function (s) {
+    var e=salonMaster_().config.at(s.id,last);
+    return {id:s.id,name:e ? e.name : s.original};
+  }), days: days, alerts: alerts };
 }
 
 function salonHistoryDetail_(rows, storeId, date) {
   var group = rows.filter(function (r) { return r.storeId === storeId && r.businessDate === date; });
   if (storeId) {
-    if (!SalonStores.some(function (s) { return s.id === storeId; })) throw new Error("店舗を確認してください。");
+    if (!salonMaster_().config.all.some(function (s) { return s.id === storeId; })) throw new Error("店舗を確認してください。");
     SalonDailyReport.validateBusinessDate(date);
   } else if (storeId !== "" || !group.length) throw new Error("対象回答がありません。");
-  var snapshot = salonDigest_([storeId, date, group]);
+  var snapshot = salonDigest_([salonMaster_().version,storeId, date, group]);
   var current = storeId && salonHistoryDay_(group, date).selectedSubmissions[0];
   var preferred = current && group.some(function (r) { return r.choice === current.id; }) &&
     group.every(function (r) { return r.cancelledAt || r.choice === current.id; });
@@ -1259,7 +1328,7 @@ function salonHistoryDetail_(rows, storeId, date) {
       next: next ? { id: next.id, time: salonHistoryTime_(next.submittedAt), sales: next.salesYen } : null });
   });
   records.sort(function (a, b) { return Date.parse(b.submittedAt) - Date.parse(a.submittedAt) || b.order - a.order; });
-  return { storeId: storeId, date: date, snapshot: snapshot, records: records };
+  return { storeName:(salonMaster_().config.at(storeId,date)||{}).name || "", storeId: storeId, date: date, snapshot: snapshot, records: records };
 }
 
 function salonHistoryEnvironment_() {
@@ -1398,6 +1467,7 @@ function salonSendTime_() {
 
 // 通信前に永続化し、確定時もこの行の結果欄だけを更新する。
 function salonDeliverReport_(target, preview, config, automatic, ledger) {
+  var targetMaster=salonMaster_().version;
   var sheet = ledger.sheet;
   if (ledger.id === "NEW") {
     sheet = target.ss.insertSheet(SALON_SEND_SHEET_);
@@ -1426,7 +1496,7 @@ function salonDeliverReport_(target, preview, config, automatic, ledger) {
     var now = salonChatworkConfig_();
     checked = salonSendRows_(target.ss, true);
     if (checked.error || checked.id !== String(sheet.getSheetId())) throw new Error("送信履歴の変更");
-    if ((automatic && (PropertiesService.getScriptProperties().getProperty(SALON_AUTO_KEY_) !== "ON" ||
+    if (salonMaster_(true).version !== targetMaster || (automatic && (PropertiesService.getScriptProperties().getProperty(SALON_AUTO_KEY_) !== "ON" ||
         preview.businessDate !== SalonDailyReport.getYesterdayInJapan())) || now.room !== config.room || now.token !== config.token ||
         sheet.getRange(n, 1).getValue() !== id ||
         salonWebSnapshot_(target.preview.getRange("B4:C8").getValues()) !== preview.snapshot) {
@@ -1659,7 +1729,7 @@ function salonDateImpact_(env, result, storeId, room, history) {
   var current = result.selectedSubmissions.find(function (r) { return r.storeId === storeId; });
   var report = SalonDailyReport.formatReport(result);
   var send = salonSendStatus_(env.ss, {businessDate:date, report:report}, room, history);
-  return { date:date, submitted:result.submittedCount, totals:result.totals,
+  return { date:date, storeName:salonMaster_().config.at(storeId,date).name, total:result.totalStores, submitted:result.submittedCount, totals:result.totals,
     selected:current ? {id:current.id, time:salonHistoryTime_(current.submittedAt), sales:current.salesYen} : null,
     status:send.status, sent:!!send.previous, changed:!!send.correction, digest:salonDigest_(report) };
 }
@@ -1680,6 +1750,8 @@ function salonDatePlan_(env, request, commit) {
   var last = row && row.dateStack && row.dateStack[row.dateStack.length - 1];
   if (!row || row.review || source.snapshot !== request.snapshot || request.date === request.to ||
       (request.undo && (!last || last.from !== request.to))) throw new Error("営業日か回答が変わりました。詳細を開き直してください。");
+  var eligible=salonMaster_().config.at(request.storeId,request.to);
+  if (!eligible || !eligible.active) throw Error("変更先は店舗の集計対象外です。");
   var dest = salonHistoryDetail_(state.rows, row.storeId, request.to);
   var existing = dest.records.find(function (r) { return r.selected; });
   var compare = !row.cancelledAt && !!existing;
@@ -1800,11 +1872,13 @@ function salonCsvDays_(rows, start, end, stores) {
   for (var t = Date.parse(start + "T00:00:00Z"); t <= last; t += 86400000) {
     var date = new Date(t).toISOString().slice(0, 10);
     var group = groups.get(date) || [];
-    var result = salonHistoryDay_(group, date);
+    var active=salonStoresOn_(date).filter(function (s) {return ids.has(s.id);});
+    var result = SalonDailyReport.aggregateDailyReports({stores:active, targetDate:date,
+      submissions:salonDateCandidates_(group,date)});
     var selected = new Map(result.selectedSubmissions.map(function (r) { return [r.storeId, r]; }));
     var adjusted = new Set(group.filter(function (r) { return r.dateStack && r.dateStack.length; })
       .map(function (r) { return r.id; }));
-    days.push({date:date, totals:result.totals, selected:selected, contacts:result.contacts,
+    days.push({date:date,stores:active, totals:result.totals, selected:selected, contacts:result.contacts,
       adjusted:adjusted, answered:new Set(group.map(function (r) { return r.storeId; }))});
   }
   return days;
@@ -1816,12 +1890,16 @@ function salonCsvMonthly_(days, stores) {
     var key = day.date.slice(0, 7);
     if (!month || month.key !== key) {
       month = {key:key, start:day.date, stores:stores.map(function (store) {
-        return {store:store, count:0, salesYen:0, visitors:0, sameDayCancellations:0};
+        return {store:store, eligible:false, count:0, salesYen:0, visitors:0, sameDayCancellations:0};
       })};
       months.push(month);
     }
     month.end = day.date;
+    var eligible=new Map(day.stores.map(function (s) {return [s.id,s];}));
     month.stores.forEach(function (total) {
+      if (!eligible.has(total.store.id)) return;
+      total.eligible=true;
+      total.store=eligible.get(total.store.id);
       var r = day.selected.get(total.store.id);
       if (!r) return;
       total.count++;
@@ -1855,7 +1933,7 @@ function salonCsvRows_(format, days, stores) {
     rows.push(["営業日","店舗ID","店舗名","提出状態","売上金額（税込）","来店客数","当日キャンセル件数",
       "本部への連絡事項","回答日時","営業日要確認","営業日訂正の有無"]);
     days.forEach(function (day) {
-      stores.forEach(function (s) {
+      day.stores.forEach(function (s) {
         var r = day.selected.get(s.id);
         var fields = r ? ["提出済み", r.salesYen, r.visitors, r.sameDayCancellations, r.notes,
           salonHistoryTime_(r.submittedAt), salonHistoryWarning_(r) ? "要確認" : "なし", day.adjusted.has(r.id) ? "あり" : "なし"]
@@ -1866,12 +1944,13 @@ function salonCsvRows_(format, days, stores) {
   } else if (format === "日別集計") {
     rows.push(["営業日","対象店舗数","提出店舗数","未提出店舗数","売上金額合計（税込）","来店客数合計","当日キャンセル件数合計","客単価"]);
     days.forEach(function (day) {
-      rows.push([day.date, stores.length, day.selected.size, stores.length - day.selected.size].concat(salonCsvTotals_(day.totals)));
+      rows.push([day.date, day.stores.length, day.selected.size, day.stores.length - day.selected.size].concat(salonCsvTotals_(day.totals)));
     });
   } else if (format === "月別集計") {
     rows.push(["対象年月","店舗ID","店舗名","集計開始日","集計終了日","提出日数","売上金額合計（税込）","来店客数合計","当日キャンセル件数合計","客単価"]);
     salonCsvMonthly_(days, stores).forEach(function (month) {
       month.stores.forEach(function (t) {
+        if (!t.eligible) return;
         rows.push([month.key,t.store.id,t.store.name,month.start,month.end,t.count].concat(salonCsvTotals_(t)));
       });
     });
@@ -1900,19 +1979,240 @@ function exportHistoryCsv(request) {
   var start = SalonDailyReport.validateBusinessDate(request.start);
   var end = SalonDailyReport.validateBusinessDate(request.end);
   if (start < "0001-01-01" || start > end) throw new Error("出力期間を確認してください。");
-  var stores = SalonStores.filter(function (s) { return request.storeId === "" || request.storeId === s.id; });
-  if (!stores.length) throw new Error("対象店舗を確認してください。");
-  var records = salonWithLock_(function () {
-    return salonHistoryRecords_(salonHistoryEnvironment_()).rows;
-  });
+  return salonWithLock_(function () {
+  var stores = salonMaster_().config.all.filter(function (s) { return request.storeId === "" || request.storeId === s.id; });
+  if (!stores.length && request.storeId!=="") throw new Error("対象店舗を確認してください。");
+  var records = salonHistoryRecords_(salonHistoryEnvironment_()).rows;
   var days = salonCsvDays_(records, start, end, stores);
   var rows = salonCsvRows_(request.format, days, stores);
-  if (rows.length === 1) return {message:"指定期間・店舗に連絡事項はありません。"};
-  var name = request.storeId ? "_" + stores[0].name.replace(/^サロンこもれび\s*/, "").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") : "";
+  if (rows.length === 1) return {message:request.format==="連絡事項一覧" ? "指定期間・店舗に連絡事項はありません。" : "集計対象店舗なし"};
+  var name = request.storeId ? "_" + StoreTimeline.shortName(salonMaster_().config.at(request.storeId,end)||{name:stores[0].original},salonMaster_().config.all).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") : "";
   return {
     filename:request.format + name + "_" + start.replace(/-/g, "") + "_" + end.replace(/-/g, "") + ".csv",
     csv:"\uFEFF" + rows.map(function (row) { return row.map(salonCsvField_).join(","); }).join("\r\n") + "\r\n",
     message:days.some(function (day) { return day.selected.size; }) ? "" : "指定期間・店舗の提出は0件です。"
   };
+  });
+}
+
+
+// 1行1変更。台帳のIDと全行の照合値を別に保持し、空の新規環境と欠損を区別する。
+var STORE_HEADER_ = ["店舗ID","名称","操作","適用日","記録日時（UTC）"];
+var STORE_KEY_ = "salon.storeMaster";
+var storeCache_ = null;
+var storeMigrating_ = false;
+
+function salonMaster_(refresh) {
+  if (!refresh && storeCache_) return storeCache_;
+  var props=PropertiesService.getScriptProperties();
+  if (!storeMigrating_ && props.getProperty("salon.storeMigrating")) throw Error("店舗マスターの移行を再開してください。");
+  var ss=SpreadsheetApp.openById(props.getProperty(SALON_KEYS_.spreadsheet));
+  var meta=JSON.parse(props.getProperty(STORE_KEY_) || "null");
+  if (!meta || typeof meta.id !== "string") throw Error("店舗マスターの初期設定または移行が必要です。");
+  var sheet=salonSheetById_(ss,meta.id);
+  var range=sheet.getDataRange(), values=range.getValues();
+  var version=salonDigest_(values);
+  if (range.isPartOfMerge() || sheet.getName() !== "店舗マスター" || JSON.stringify(values[0]) !== JSON.stringify(STORE_HEADER_) ||
+      range.getFormulas().some(function (row) {return row.some(Boolean);}) ||
+      (version !== meta.digest && version !== meta.pending)) throw Error("店舗マスターが一致しません。復旧してください。");
+  var rows=values.slice(1), timeline=StoreTimeline.compile(rows);
+  // 前の保存が確定直前で中断した場合、検証できた新しい版に限定する。
+  if (meta.pending===version) props.setProperty(STORE_KEY_,JSON.stringify({id:meta.id,digest:version}));
+  storeCache_={sheet:sheet,rows:rows,version:version,config:timeline,props:props,id:meta.id};
+  return storeCache_;
+}
+
+function salonStoresOn_(date) {
+  return salonMaster_().config.stores(date);
+}
+
+function salonWriteChanges_(master,rows) {
+  StoreTimeline.compile(master.rows.concat(rows));
+  var current=salonMaster_(true);
+  if (current.version !== master.version || current.id !== master.id) throw Error("店舗一覧を再読み込みしてください。");
+  var expected=salonDigest_([STORE_HEADER_].concat(master.rows,rows));
+  var sheet=master.sheet, last=sheet.getLastRow(), max=sheet.getMaxRows();
+  if (last+rows.length>max) sheet.insertRowsAfter(max,Math.max(100,last+rows.length-max));
+  master.props.setProperty(STORE_KEY_,JSON.stringify({id:master.id,digest:master.version,pending:expected}));
+  sheet.getRange(last+1,1,rows.length,STORE_HEADER_.length).setNumberFormat("@").setValues(rows);
+  SpreadsheetApp.flush();
+  if (salonMaster_(true).version!==expected) throw Error("店舗マスターの書き込みを確認してください。");
+
+}
+
+function salonStoreView_() {
+  var master=salonMaster_(), config=master.config;
+  var today=SalonSheetAdapter.businessDateFromCell(new Date());
+  var stores=salonAccountState_().stores;
+  var protectedIds;
+  try { protectedIds=salonProtectedStores_(salonHistoryEnvironment_(),stores); }
+  catch (_) { protectedIds=null; }
+  stores.forEach(function (s) {
+    var at=config.at(s.id,today);
+    s.status=!at ? "開始前" : at.active ? "有効" : "停止";
+    s.currentName=at ? at.name : s.name;
+    s.deleteReason=!protectedIds ? "履歴を確認できないため削除できません。" :
+      protectedIds.has(s.id) ? "回答履歴があるため削除できません。集計停止をご利用ください。" : "";
+  });
+  return {stores:stores,today:today,version:salonEditorVersion_(master),title:config.label(today),rows:master.rows};
+}
+
+function salonEditorVersion_(master) {
+  return salonDigest_([master.version,master.props.getProperty("salon.storeSequence")]);
+}
+
+function salonInvalidateStores_(env) {
+  salonDateChanged_(env.preview);
+  env.preview.getRange("C5").setValue("店舗変更・再集計待ち");
+  env.preview.getRange("B8").setValue("店舗構成を確認し、再集計してください。");
+  SpreadsheetApp.flush();
+}
+
+function saveStoreChange(request) {
+  return salonWithLock_(function () {
+    var master=salonMaster_(), config=master.config;
+    if (request && (request.action==="prepareDelete" || request.action==="delete")) {
+      return salonDeleteStore_(master,request);
+    }
+    if (!request || Object.keys(request).sort().join()!=="action,date,id,name,version" ||
+        Object.keys(request).some(function (k) {return typeof request[k]!=="string";}) ||
+        salonEditorVersion_(master)!==request.version) return {saved:false,message:"一覧を再読み込みしてください。"};
+    var action=request.action, id=request.id;
+    if ((action==="add" || action==="title") !== (id==="")) return {saved:false,message:"店舗を確認してください。"};
+    var serial;
+    if (action==="add") {
+      serial=Number(master.props.getProperty("salon.storeSequence") || "0")+1;
+      if (!Number.isSafeInteger(serial) || serial<1) throw Error("店舗採番を確認してください。");
+      id="store-"+serial+"-"+Utilities.getUuid();
+    }
+    var event=[id,request.name,action,request.date,new Date().toISOString()];
+    try { StoreTimeline.compile(master.rows.concat([event])); }
+    catch (err) {return {saved:false,message:err.message};}
+    var env=salonHistoryEnvironment_();
+    var records=salonHistoryRecords_(env).rows;
+    if (action==="stop" && records.some(function (r) {
+      return r.storeId===id && [r.originalDate,r.businessDate].concat((r.dateLog||[]).map(function (e) {return e.to;}))
+        .some(function (day) {return day && day>=request.date;});
+    })) return {saved:false,message:"停止日以降に回答または営業日訂正があります。停止日を変更してください。"};
+    // 書込失敗時も古い画面からの送信を拒否する。店舗操作から送信処理は呼ばない。
+    salonInvalidateStores_(env);
+    // 店舗がゼロに戻っても採番・編集版を巻き戻さない。
+    if (serial) master.props.setProperty("salon.storeSequence",String(serial));
+    salonWriteChanges_(master,[event]);
+    return {saved:true,id:id};
+  });
+}
+
+
+// 日報の採用結果ではなく、元の保存行・旧回答・取消と訂正の全履歴を照合する。
+function salonProtectedStores_(env,stores) {
+  var blocked=new Set(), emails=new Map(), names=new Map();
+  var remember=function (email) {
+    var ids=emails.get(SalonAccountInput.normalizeEmail(email));
+    if (ids) ids.forEach(function (id) {blocked.add(id);});
+  };
+  stores.forEach(function (s) {
+    s.emails.forEach(function (email) {
+      if (!emails.has(email)) emails.set(email,[]);
+      emails.get(email).push(s.id);
+    });
+  });
+  salonMaster_().config.all.forEach(function (s) {
+    s.events.forEach(function (e) {names.set(e.name,s.id);});
+  });
+  var state=salonHistoryRecords_(env,function (v) {
+    if (v[3]) blocked.add(v[3]);
+    else if (names.has(v[4])) blocked.add(names.get(v[4]));
+    else remember(v[2]);
+  });
+  state.rows.forEach(function (r) {if (r.storeId) blocked.add(r.storeId);});
+
+  // トリガー処理待ちの原本も確認。既に別店へ照合済みの回答は現在の所属で読み替えない。
+  var raw=env.response.getDataRange().getValues(), headers=raw[0];
+  var nameColumn=headers.indexOf("店舗名"), emailColumn=headers.findIndex(function (h) {
+    return /^(メールアドレス|email address)$/i.test(String(h).replace(/　/g," "));
+  });
+  var saved=new Set(state.rows.filter(function(r){return r.storeId && r.email;}).map(function(r){
+    return JSON.stringify([r.email,Date.parse(r.submittedAt)]);
+  }));
+  raw.slice(1).forEach(function (r) {
+    if (nameColumn>=0) {
+      if (names.has(r[nameColumn])) blocked.add(names.get(r[nameColumn]));
+      return;
+    }
+    var email=SalonAccountInput.normalizeEmail(r[emailColumn<0 ? 1 : emailColumn]);
+    if (emails.has(email) && !saved.has(JSON.stringify([email,new Date(r[0]).getTime()]))) remember(email);
+  });
+  return blocked;
+}
+
+// Sheets APIの単一バッチでマスターと該当するA・C列のみを更新する。
+// 行を物理移動しないので、店舗アカウントB2の配列数式と他店の登録位置を維持できる。
+function salonBatchMaster_(master,rows,requests) {
+  StoreTimeline.compile(rows);
+  var current=salonMaster_(true);
+  if (current.version!==master.version || current.id!==master.id) throw Error("店舗一覧が変更されました。");
+  var expected=salonDigest_([STORE_HEADER_].concat(rows));
+  var end=1+Math.max(rows.length,master.rows.length);
+  if (end>master.sheet.getMaxRows()) master.sheet.insertRowsAfter(master.sheet.getMaxRows(),100);
+  requests.push({updateCells:{
+    range:{sheetId:Number(master.id),startRowIndex:1,endRowIndex:end,startColumnIndex:0,endColumnIndex:STORE_HEADER_.length},
+    fields:"userEnteredValue",
+    rows:rows.map(function (row) {
+      return {values:row.map(function (v) {return {userEnteredValue:{stringValue:v}};})};
+    })
+  }});
+  SpreadsheetApp.flush();
+  master.props.setProperty(STORE_KEY_,JSON.stringify({id:master.id,digest:master.version,pending:expected}));
+  // 応答喪失時は再送しない。次の取得で旧版または確定新版の照合値が合う場合だけ続行。
+  storeCache_=null;
+  Sheets.Spreadsheets.batchUpdate({requests:requests},master.sheet.getParent().getId());
+  master.props.setProperty(STORE_KEY_,JSON.stringify({id:master.id,digest:expected}));
+}
+
+function salonDeleteStore_(master,request) {
+  var commit=request.action==="delete";
+  var keys=commit ? "action,confirmation,id,snapshot,version" : "action,id,snapshot,version";
+  var conflict={saved:false,message:"登録内容が変わりました。一覧を再取得して確認してください。"};
+  if (Array.isArray(request) || Object.keys(request).sort().join()!==keys ||
+      Object.keys(request).some(function(k){return typeof request[k]!=="string";}) ||
+      request.version!==salonEditorVersion_(master) || !request.id) return conflict;
+  var env=salonHistoryEnvironment_();
+  var accounts=salonAccountState_(), id=request.id;
+  var store=accounts.stores.find(function(s){return s.id===id;});
+  if (!store || store.snapshot!==request.snapshot) return conflict;
+  var today=SalonSheetAdapter.businessDateFromCell(new Date());
+  var key="salon.deleteConfirmation";
+  var confirmation=commit ? request.confirmation : Utilities.getUuid();
+  var proof=salonDigest_(["店舗削除",id,today,request.version,store.snapshot,confirmation]);
+  if (commit && (!confirmation || master.props.getProperty(key)!==proof)) return conflict;
+  if (salonProtectedStores_(env,accounts.stores).has(id)) {
+    return {saved:false,message:"回答履歴があるため削除できません。集計停止をご利用ください。"};
+  }
+  var entry=master.config.all.find(function (s) {return s.id===id;});
+  if (!commit) {
+    // 同じ管理者が別タブで次の確認を始めた場合は先の確認を無効にする。
+    master.props.setProperty(key,proof);
+    var at=master.config.at(id,today);
+    return {confirmation:confirmation, name:at ? at.name : entry.name, emails:store.emails,
+      historyCount:entry.events.length, start:entry.start, affectsPast:entry.start<=today};
+  }
+  var requests=[];
+  accounts.rows.filter(function(r){return r.id===id;}).forEach(function (r) {
+    [0,2].forEach(function (column) {
+      requests.push({updateCells:{fields:"userEnteredValue",rows:[],range:{
+        sheetId:accounts.sheet.getSheetId(),startRowIndex:r.number-1,endRowIndex:r.number,
+        startColumnIndex:column,endColumnIndex:column+1
+      }}});
+    });
+  });
+  var keep=master.rows.filter(function (r) {return r[0]!==id;});
+  master.props.deleteProperty(key);
+  salonInvalidateStores_(env);
+  var latest=salonAccountState_();
+  if (!latest.stores.some(function(s){return s.id===id && s.snapshot===request.snapshot;})) return conflict;
+  if (salonProtectedStores_(env,latest.stores).has(id)) return {saved:false,message:"回答が追加されたため削除できません。"};
+  salonBatchMaster_(master,keep,requests);
+  return {saved:true,id:id};
 }
 

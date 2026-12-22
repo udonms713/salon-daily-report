@@ -11,11 +11,11 @@
 <body>
   <main>
     <header class="page-header">
-      <h1 class="eyebrow">サロン12店舗 · 本部用</h1>
+      <h1 class="eyebrow" id="brand">日報集計 · 本部用</h1>
       <nav aria-label="本部メニュー">
         <button type="button" id="reportTab" aria-controls="reportPage" aria-pressed="true">日報プレビュー</button>
         <button type="button" id="historyTab" aria-controls="historyPage" aria-pressed="false">回答履歴</button>
-        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗アカウント管理</button>
+        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗管理</button>
         <button type="button" id="chatworkTab" aria-controls="chatworkPage" aria-pressed="false">Chatwork設定</button>
       </nav>
     </header>
@@ -144,7 +144,36 @@
         <h2 id="accountHeading">店舗一覧</h2>
         <button id="accountReload" type="button">再読み込み</button>
       </div>
+      <div class="master-tools">
+        <button type="button" class="primary" id="storeNew">＋ 店舗登録</button>
+        <button type="button" id="titleEdit">報告書の表示名変更</button>
+        <label>表示
+          <select id="storeFilter"><option value="">すべて</option><option selected>有効</option><option>停止</option><option>開始前</option></select>
+        </label>
+      </div>
+      <p id="storeCount" role="status"></p>
+      <details id="titleHistory"><summary>表示名の変更履歴と予約</summary><div id="titleEvents"></div></details>
+      <dialog id="masterDialog" aria-labelledby="masterHeading">
+        <h2 id="masterHeading"></h2>
+        <p id="masterHint"></p>
+        <div id="masterFields">
+          <label for="masterName" id="masterLabel">店舗名</label>
+          <input id="masterName" type="text" autocomplete="off" required>
+          <label for="masterDate">適用日（日本時間）</label>
+          <input id="masterDate" type="date" required>
+        </div>
+        <p id="masterDiff"></p>
+        <p class="notice" id="masterError" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="masterCancel">キャンセル</button>
+          <button type="button" id="masterBack">戻る</button>
+          <button type="button" class="primary" id="masterConfirm">確認する</button>
+          <button type="button" class="primary" id="masterSave">保存する</button>
+          <button type="button" id="masterRefresh">一覧を確認</button>
+        </div>
+      </dialog>
       <p class="notice" role="status" id="accountNotice" hidden></p>
+      <p id="storeEmpty" class="notice" role="status" hidden></p>
       <div id="storeList"></div>
       <dialog id="accountDialog" aria-labelledby="dialogTitle" aria-describedby="dialogStore">
         <h2 id="dialogTitle"></h2>

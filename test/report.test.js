@@ -10,7 +10,7 @@ const { createScenario, SAMPLE_DATE } = require("../samples/scenarios");
 const report = require("../src/report");
 
 function aggregate(submissions, options = {}) {
-  return report.aggregateDailyReports({ stores, submissions, targetDate: SAMPLE_DATE, ...options });
+  return report.aggregateDailyReports({ label:require("../samples/demo.json").label, stores, submissions, targetDate: SAMPLE_DATE, ...options });
 }
 
 const cases = [
@@ -118,8 +118,12 @@ test("未登録店・回答ID重複・不正な回答日時を拒否する", () 
   }
 });
 
-test("登録店舗は12件、IDと名前は一意である必要がある", () => {
-  assert.throws(() => report.validateStores(stores.slice(0, 11)), /12店舗/);
+test("登録店舗数は可変、IDと名前は一意である必要がある", () => {
+  for(const n of [0,1,11,12,13,100]) {
+    const group=Array.from({length:n},(_,i)=>({id:String(i),name:"店舗"+i}));
+    assert.deepEqual(report.validateStores(group),group);
+  }
+  assert.throws(()=>report.validateStores(null), /配列/);
   const duplicate = [...stores];
   duplicate[11] = duplicate[0];
   assert.throws(() => report.validateStores(duplicate), /重複/);

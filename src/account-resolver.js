@@ -52,11 +52,21 @@
     if (matched.status === "照合済み") {
       try {
         input.businessDate = adapter.businessDateFromCell(input.businessDate);
+        var entry = stores.find(function (s) { return s.id === matched.storeId; });
+        if (entry.events) {
+          var period = entry.events.filter(function (e) { return e.date <= input.businessDate; }).pop();
+          if (!period || !period.active) throw Error("集計対象期間外です。");
+          matched.storeName = period.name;
+        }
         ["salesYen", "visitors", "sameDayCancellations"].forEach(function (key) { input[key] = adapter.integerFromCell(input[key]); });
         report.createSubmission(Object.assign({ storeId: matched.storeId }, input), {
           id: metadata.responseId, submittedAt: adapter.timestampFromCell(metadata.submittedAt)
         }, stores);
-      } catch (error) { matched = review("日報の入力エラー：" + error.message); }
+      } catch (error) {
+        // 照合できた店舗IDを履歴保護のため保持する。要確認は集計・営業日訂正の対象外。
+        matched.status="要確認";
+        matched.reason="日報の入力エラー：" + error.message;
+      }
     }
     return [metadata.responseId, metadata.submittedAt, normalizeEmail(metadata.email), matched.storeId, matched.storeName,
       matched.status, matched.reason].concat(FORM_FIELDS.map(function (field) { return input[field.key]; }));
@@ -73,7 +83,9 @@
       try {
         if (row[index[5]] !== "照合済み") throw new TypeError("照合状態が不正です。");
         var storeId = row[index[3]];
-        if (!canonical.has(storeId) || canonical.get(storeId) !== row[index[4]]) throw new TypeError("店舗IDと店舗名が一致しません。");
+        var original = stores.find(function (s) {return s.id === storeId;});
+        if (!canonical.has(storeId) || (canonical.get(storeId) !== row[index[4]] &&
+            !(original.events && original.events.some(function (e) {return e.name === row[index[4]];})))) throw new TypeError("店舗IDと店舗名が一致しません。");
         var fields = { storeId: storeId };
         FORM_FIELDS.forEach(function (field, position) { fields[field.key] = row[index[position + 7]]; });
         fields.businessDate = adapter.businessDateFromCell(fields.businessDate);

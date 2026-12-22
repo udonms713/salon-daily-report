@@ -85,7 +85,7 @@ test("GASは必須・形式・数式・制御文字・型・正規化後の同�
 test("公開範囲の限定と店舗の取り違え防止。行・セル・範囲・関数指定や偽の変更前メールを拒否", () => {
   const env = fixture(), req = change(env, "add", 0, "", C);
   const endpoints = Object.keys(env.context).filter(k => typeof env.context[k]==="function" && !k.endsWith("_") && k!=="Date");
-  assert.deepEqual(endpoints.sort(), ["doGet","getHeadquartersPreview","recalculateHeadquartersReport","getStoreAccounts","saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv"].sort());
+  assert.deepEqual(endpoints.sort(), ["doGet","getHeadquartersPreview","recalculateHeadquartersReport","getStoreAccounts","saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv", "saveStoreChange"].sort());
   const beforeCsv = env.exportPersistentState();
   assert.throws(() => env.context.exportHistoryCsv({...req, format:"店舗別明細", start:"2026-12-01", end:"2026-12-02"}), /出力条件/);
   assert.deepEqual(env.exportPersistentState(), beforeCsv);
@@ -154,7 +154,7 @@ function screen(storage) {
   last().success(plain(env.context.getHeadquartersPreview()));
   ui.click("accountTab");
   assert.equal(last().kind,"list");
-  last().success(list(env));
+  last().success(plain(env.context.getStoreAccounts(true)));
   const row=i=>el("storeList").children[i];
   function start(i,action="add") {
     const button=action==="add"?row(i).children[2]:row(i).children[1].children[0].children[action==="edit"?1:2];
@@ -205,7 +205,7 @@ test("登録確認・保存連打・キャンセル抑止・成功後の再取�
   last().success(save(env,last().request));assert.equal(last().kind,"list");
   assert.equal(el("storeList").children.length,0);
   perform(env,"add",3,"","fourth@example.test");
-  last().success(list(env));
+  last().success(plain(env.context.getStoreAccounts(true)));
   assert.equal(row(0).children[1].children[1].children[0].textContent,C);
   assert.equal(row(3).children[1].children[0].children[0].textContent,"fourth@example.test");
   assert.equal(el("accountDialog").open,false);
@@ -214,7 +214,7 @@ test("保存済みで一覧取得だけ失敗。古い一覧を使わず、読�
   const {env,el,start,ui,last,row}=screen();
   start(0,"remove");ui.click("accountSave");last().success(save(env,last().request));last().failure();
   assert.match(el("accountNotice").textContent,/保存は完了/);assert.equal(el("storeList").children.length,0);
-  ui.click("accountReload");last().success(list(env));
+  ui.click("accountReload");last().success(plain(env.context.getStoreAccounts(true)));
   assert.equal(row(0).children[1].children[0].textContent,"未登録");
   assert.equal(ui.requests.filter(r=>r.kind==="save").length,1);
 });
@@ -236,7 +236,7 @@ for (const kind of ["通信失敗","タイムアウト","競合","保存失敗"]
     assert.equal(el("accountRefresh").hidden,false);
     ui.click("accountRefresh");
     assert.equal(last().kind,"list");
-    last().success(list(env));
+    last().success(plain(env.context.getStoreAccounts(true)));
     if(kind==="競合") {
       assert.equal(el("accountDialog").open,false);
       assert.ok(el("accountNotice").textContent.includes(C));
@@ -259,7 +259,7 @@ test("通信断で結果不明の操作を閉じた後に次の操作が保存�
   assert.equal(el("accountSave").disabled,false);
   ui.click("accountSave");
   assert.equal(last().request.storeId,"salon-03");
-  last().success(save(env,last().request)); last().success(list(env));
+  last().success(save(env,last().request)); last().success(plain(env.context.getStoreAccounts(true)));
   assert.deepEqual(list(env)[0].emails,[A]);
   assert.deepEqual(list(env)[2].emails,["new@example.test"]);
 });
@@ -268,7 +268,7 @@ test("サーバー保存後に通信断が起きても再取得で二重実行�
   start(0,"edit"); type(C); ui.click("accountSave");
   assert.equal(save(env,last().request).saved,true);
   last().failure(); ui.click("accountRefresh"); last().failure();
-  ui.click("accountReload"); last().success(list(env));
+  ui.click("accountReload"); last().success(plain(env.context.getStoreAccounts(true)));
   assert.equal(el("accountDialog").open,false);
   assert.ok(el("accountNotice").textContent.includes(C));
   assert.equal(row(0).children[1].children[0].children[0].textContent,C);

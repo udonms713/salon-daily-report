@@ -30,7 +30,7 @@ for (let caseNumber = 1; caseNumber <= 4; caseNumber++) {
   const expected = fs.readFileSync(path.join(ROOT, `test/expected/case-${caseNumber}.txt`), "utf8").replace(/\r\n/g, "\n");
   let message;
   for (const { context, maintenance } of contexts) {
-    const options = { stores: context.SalonStores, sheetId: "local-verification", targetDate: "2026-12-10" };
+    const options = { stores, label: require("../samples/demo.json").label, sheetId: "local-verification", targetDate: "2026-12-10" };
     const submissions = context.SalonSheetAdapter.rowsToSubmissions(rows, options);
     const result = context.SalonDailyReport.aggregateDailyReports({ ...options, submissions });
     message = context.SalonDailyReport.formatReport(result);

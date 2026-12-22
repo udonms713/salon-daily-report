@@ -150,7 +150,7 @@ test("生成済み保守版から本人照合後にJSTの固定文だけを1回�
   assert.equal(post.type, "application/x-www-form-urlencoded");
   assert.equal(post.status, "pending");
   assert.deepEqual([...new URLSearchParams(post.payload)], [["body",
-    "【サロン日報システム】\nChatwork連携のテスト送信です。\nGoogle Apps Scriptから送信しています。\n送信日時：2027-01-01 00:00:01"]]);
+    "【日報システム】\nChatwork連携のテスト送信です。\nGoogle Apps Scriptから送信しています。\n送信日時：2027-01-01 00:00:01"]]);
   assert.deepEqual(f.times, [["Asia/Tokyo", "yyyy-MM-dd HH:mm:ss"]]);
   for (const req of f.calls) {
     assert.equal(req.lock, 1);

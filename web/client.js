@@ -80,6 +80,7 @@
 
   function displayPreview(data) {
     savedPreview = data;
+    document.getElementById("brand").textContent=(data.label || "日報集計")+" · 本部用";
     ui.businessDateInput.value = data.businessDate;
     clearReport(data.status, data.message, false);
     ui.businessDate.textContent = data.businessDate || "未設定・不正";
@@ -201,7 +202,7 @@
   function openSend() {
     if (busy || sending || ui.sendDialog.open || ui.sendButton.disabled || !matchesPreview()) return;
     var warnings = [];
-    if (activeReport.split(/\r\n?|\n/)[2] === "提出店舗数：0／12店舗") warnings.push("提出店舗数が0店舗です。送信してよいか確認してください。");
+    if (/^提出店舗数：0／\d+店舗$/.test(activeReport.split(/\r\n?|\n/)[2])) warnings.push("提出店舗数が0店舗です。送信してよいか確認してください。");
     if (/\[[a-z/][^\]\r\n]*\]/i.test(activeReport)) warnings.push("Chatworkでメンションや装飾として解釈される可能性があります。");
     ui.sendWarning.textContent = warnings.join(" ");
     ui.sendWarning.hidden = !warnings.length;

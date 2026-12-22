@@ -113,3 +113,20 @@ dialog label { font-size: .88rem; }
   .feedback-line { flex-wrap: wrap; }
   #reportText { scroll-margin-top: 150px; }
 }
+
+.master-tools, .store-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.master-tools, #storeCount, #titleHistory { margin: 0 16px 12px; }
+.master-tools select, #masterFields input { padding:8px; border:1px solid #9bb1bf; border-radius:8px; font:inherit; color:inherit; }
+#masterFields input { display:block; width:100%; margin:4px 0 12px; }
+#masterError { background:#fff0ee; color:#8b2b23; }
+#masterDiff { white-space:pre-line; font-weight:650; }
+.store-row, #storeCount, #titleHistory { flex-wrap:wrap; overflow-wrap:anywhere; }
+.store-tools { grid-column:1/-1; flex:1 0 100%; color:#174f66; font-size:.88rem; }
+.store-tools details[open] { flex-basis:100%; }
+#accountPage summary { cursor:pointer; }
+
+#storeEmpty { margin: 8px 16px 16px; }
+.store-tools .delete-store { color:#922d24; border-color:#c5766e; background:#fff8f7; }
+.store-tools .delete-store:disabled { background:#f5f6f7; border-color:#ccd5db; color:#586675; cursor:not-allowed; opacity:1; }
+.protected-store { font-size:.82rem; color:#506373; }
+#masterSave.delete-store { background:#9d3025; border-color:#9d3025; color:white; }

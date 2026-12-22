@@ -128,8 +128,7 @@
   });
 
   function shortName(s) {
-    var name = s.name.replace(/^サロンこもれび\s*/, "");
-    return name && data.stores.filter(function (x) { return x.name.endsWith(name); }).length === 1 ? name : s.name;
+    return StoreTimeline.shortName(s,data.stores);
   }
   function dayLabel(date) {
     var day = new Date(date + "T00:00:00Z");
@@ -193,6 +192,7 @@
       add(row, "th", shortName(s)).scope = "row";
       days.forEach(function (d, j) {
         var c = d.cells[i], style = states[j];
+        if(c && c.state==="outside") {add(row,"td","対象外","outside");return;}
         if (style === "invalid") {
           add(row, "td", "データ異常", style);
           return;
@@ -200,25 +200,27 @@
         var missing = style === "missing" || style === "cancelled";
         var label = missing ? (style === "cancelled" ? "除外済み" : "未提出") :
           (c.warning ? "⚠ " : "") + number(c.sales) + (c.count > 1 ? " ↺" : "");
+        var displayName=c.name || s.name;
+        if(displayName!==s.name) label=displayName+" "+label;
         var cell = add(row, "td", "", style);
         var action = button(cell, label, function () { openDetail(s.id, d.date, false); });
         if (c.dateAdjusted) action.setAttribute("data-adjusted", "");
         var note = d.notes && d.notes[s.id];
         var hasNote = !missing && typeof note === "string" && note.trim() !== "";
-        if (hasNote) markNote(cell, s.name + "　営業日 " + d.date + "\n" + note);
-        action.setAttribute("aria-label", s.name + " " + d.date + " " + (c.dateAdjusted ? "営業日訂正済み " : "") + (missing ? label :
+        if (hasNote) markNote(cell, displayName + "　営業日 " + d.date + "\n" + note);
+        action.setAttribute("aria-label", displayName + " " + d.date + " " + (c.dateAdjusted ? "営業日訂正済み " : "") + (missing ? label :
           "提出済み " + number(c.sales) + "円" + (c.warning ? " 営業日要確認" : "") + (c.count > 1 ? " 訂正履歴あり" : "") +
           (hasNote ? " 連絡事項あり" : "")));
       });
     });
-    el("historyScope").textContent = "表示 " + count + "/12店舗" + (store.value || filter.value ? "（絞り込み中）" : "") +
-      "　合計は全12店舗対象";
+    el("historyScope").textContent = "表示 " + count + "/" + data.stores.length + "店舗" + (store.value || filter.value ? "（絞り込み中）" : "") +
+      (days.every(function(d){return d.total===data.stores.length;}) ? "　合計は全"+data.stores.length+"店舗対象" : "　合計は各日の有効店舗が対象");
     var foot = add(table, "tfoot", "");
     [["提出店舗数","submitted"],["売上合計","salesYen"],["来店客数","visitors"],["当日キャンセル","sameDayCancellations"]].forEach(function (pair) {
       var tr = add(foot, "tr", "");
       add(tr, "th", pair[0]).scope = "row";
       days.forEach(function (d) {
-        if (pair[1] === "submitted") add(tr, "td", d.submitted + "/12", d.submitted < 12 ? "missing" : "");
+        if (pair[1] === "submitted") add(tr, "td", d.submitted + "/" + d.total, d.submitted < d.total ? "missing" : "");
         else add(tr, "td", number(d.totals[pair[1]]));
       });
     });
@@ -283,7 +285,7 @@
     var list = data.alerts.filter(function (a) { return !el("alertDate").value || a.time.slice(0, 10) === el("alertDate").value; });
     if (!list.length) add(body, "p", "該当する回答はありません。");
     list.forEach(function (a) {
-      button(body, (a.warning ? "⚠ 営業日要確認 " : "") + nameOf(a.storeId) + (a.cancelled ? " 除外済み" : "") +
+      button(body, (a.warning ? "⚠ 営業日要確認 " : "") + (a.storeName || nameOf(a.storeId)) + (a.cancelled ? " 除外済み" : "") +
         "　回答日時 " + a.time + " ／ 営業日 " + (a.date || "未入力"), function () { openDetail(a.storeId, a.date, true); }, "alert-row");
     });
   }
@@ -300,7 +302,7 @@
     },
       function () { panel("回答詳細", false, false); notice("historyError", (updated ? updated.message : "") + "詳細を取得できません。一覧を再読み込みしてください。"); });
   }
-  function title() { return nameOf(detail.storeId) + "　営業日 " + (detail.date || "未入力"); }
+  function title() { return (detail.storeName || nameOf(detail.storeId)) + "　営業日 " + (detail.date || "未入力"); }
   function renderDetail() {
     pending = null;
     panel(title(), fromAlerts, false);
@@ -340,7 +342,7 @@
   }
   var editing;
   function dateSubject(r) {
-    add(body, "strong", nameOf(detail.storeId));
+    add(body, "strong", detail.storeName || nameOf(detail.storeId));
     add(body, "p", "対象回答　" + r.time + "（日本時間）\n" + (r.email || "メール記録なし") +
       "　売上 " + number(r.salesYen) + "円\n変更前　" + detail.date);
     if (r.cancelledAt) add(body, "p", "除外済みのため、移動後も集計対象外です。", "notice");
@@ -383,7 +385,9 @@
   }
   function dateNotice(result, request) {
     var store = data.stores.find(function (s) { return s.id === request.storeId; });
-    var name = shortName(store);
+    var sourceName=result.days[0].storeName, targetName=result.days[1].storeName;
+    var name = sourceName && sourceName!==targetName ? sourceName+" → "+targetName :
+      shortName(sourceName ? {name:sourceName} : store);
     var operation = request.undo ? "営業日の訂正を取り消しました" : "営業日を訂正しました";
     result.heading = operation + "（" + name + "）";
     result.message = name + "の" + operation + "。" + shortDate(request.date) + " → " + shortDate(request.to);
@@ -466,9 +470,13 @@
     var table = dateTable(parent, "訂正による集計への影響",
       "訂正元 " + shortDate(after[0].date), "訂正先 " + shortDate(after[1].date));
     var group = add(table, "tbody", "");
+    if (after[0].storeName!==after[1].storeName) {
+      var names=dateRow(group,"店舗名");
+      after.forEach(function (day) {add(names,"td",day.storeName);});
+    }
     var metrics = [
       ["対象店舗の売上", function (d) { return d.selected ? salesText(d) : "未提出（集計対象なし）"; }],
-      ["提出店舗数", function (d) { return d.submitted + "/" + data.stores.length + "店舗"; }],
+      ["提出店舗数", function (d) { return d.submitted + "/" + d.total + "店舗"; }],
       ["全店売上合計", function (d) { return number(d.totals.salesYen) + "円"; }],
       ["来店客数", function (d) { return number(d.totals.visitors) + "人"; }],
       ["当日キャンセル", function (d) { return number(d.totals.sameDayCancellations) + "件"; }]
@@ -507,7 +515,7 @@
     detailVisible = true;
     editing = edit;
     var header = add(body, "div", "", "date-heading");
-    add(header, "h3", nameOf(detail.storeId));
+    add(header, "h3", detail.storeName || nameOf(detail.storeId));
     add(header, "b", detail.date.replace(/-/g, "/") + " → " + edit.request.to.replace(/-/g, "/"));
     add(body, "p", "対象回答　" + r.time + "（日本時間）　" + (r.email || "メール記録なし") + "　" + number(r.salesYen) + "円");
     if (edit.request.reason) add(body, "p", "訂正理由　" + edit.request.reason);

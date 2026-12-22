@@ -74,7 +74,7 @@ function salonDateImpact_(env, result, storeId, room, history) {
   var current = result.selectedSubmissions.find(function (r) { return r.storeId === storeId; });
   var report = SalonDailyReport.formatReport(result);
   var send = salonSendStatus_(env.ss, {businessDate:date, report:report}, room, history);
-  return { date:date, submitted:result.submittedCount, totals:result.totals,
+  return { date:date, storeName:salonMaster_().config.at(storeId,date).name, total:result.totalStores, submitted:result.submittedCount, totals:result.totals,
     selected:current ? {id:current.id, time:salonHistoryTime_(current.submittedAt), sales:current.salesYen} : null,
     status:send.status, sent:!!send.previous, changed:!!send.correction, digest:salonDigest_(report) };
 }
@@ -95,6 +95,8 @@ function salonDatePlan_(env, request, commit) {
   var last = row && row.dateStack && row.dateStack[row.dateStack.length - 1];
   if (!row || row.review || source.snapshot !== request.snapshot || request.date === request.to ||
       (request.undo && (!last || last.from !== request.to))) throw new Error("営業日か回答が変わりました。詳細を開き直してください。");
+  var eligible=salonMaster_().config.at(request.storeId,request.to);
+  if (!eligible || !eligible.active) throw Error("変更先は店舗の集計対象外です。");
   var dest = salonHistoryDetail_(state.rows, row.storeId, request.to);
   var existing = dest.records.find(function (r) { return r.selected; });
   var compare = !row.cancelledAt && !!existing;

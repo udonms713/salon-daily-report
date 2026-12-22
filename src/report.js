@@ -10,7 +10,6 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  var STORE_COUNT = 12;
   var METRICS = ["salesYen", "visitors", "sameDayCancellations"];
   var LABELS = {
     salesYen: "売上金額",
@@ -26,8 +25,8 @@
   }
 
   function validateStores(stores) {
-    if (!Array.isArray(stores) || stores.length !== STORE_COUNT) {
-      throw new TypeError("店舗マスターには架空の12店舗を登録してください。");
+    if (!Array.isArray(stores)) {
+      throw new TypeError("店舗マスターは配列で指定してください。");
     }
     var ids = new Set();
     var names = new Set();
@@ -152,6 +151,7 @@
 
     var result = {
       targetDate: targetDate,
+      label: options.label || "",
       totalStores: stores.length,
       submittedCount: latestByStore.size,
       missingStores: [],
@@ -181,13 +181,13 @@
   function formatReport(result) {
     function number(value) { return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
     var lines = [
-      "サロン12店舗 日報集計",
+      (result.label ? result.label + " " : "") + "日報集計",
       "対象日：" + result.targetDate,
       "提出店舗数：" + result.submittedCount + "／" + result.totalStores + "店舗",
       "未提出店舗：" + (result.missingStores.length
         ? result.missingStores.map(function (store) { return store.name; }).join("、") : "なし"),
       "",
-      result.submittedCount === result.totalStores ? "全店合計" : "提出済み店舗の合計",
+      result.totalStores === 0 ? "集計対象店舗なし" : result.submittedCount === result.totalStores ? "全店合計" : "提出済み店舗の合計",
       "売上金額（税込）：" + number(result.totals.salesYen) + "円",
       "来店客数：" + number(result.totals.visitors) + "人",
       "当日キャンセル件数：" + number(result.totals.sameDayCancellations) + "件",

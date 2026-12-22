@@ -225,20 +225,20 @@ test("表示文字列とコピー用の状態が食い違えばコピーせず�
   await ui.click("copyButton"); assertBlocked(ui, "取得失敗"); assert.equal(ui.copied.length, 0);
 });
 
-test("Webの公開入口は日報3入口・アカウント2入口・履歴2入口・手動送信1入口・設定と送信履歴3入口・営業日訂正2入口・CSV読取1入口だけで、トリガー処理は直接公開しない", () => {
+test("Webの公開入口は日報3入口・アカウント2入口・履歴2入口・手動送信1入口・設定と送信履歴3入口・営業日訂正2入口・CSV読取と店舗変更各1入口だけで、トリガー処理は直接公開しない", () => {
   const code = fs.readFileSync("apps-script/Code.gs", "utf8");
   const publicNames = [...code.matchAll(/^function (\w+)\(/gm)].map(m => m[1]).filter(name => !name.endsWith("_"));
-  assert.deepEqual(publicNames, ["doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv"]);
+  assert.deepEqual(publicNames, ["doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv", "saveStoreChange"]);
   const maintenance = fs.readFileSync("apps-script-maintenance/Code.gs", "utf8");
   const maintenanceNames = [...maintenance.matchAll(/^function (\w+)\(/gm)].map(m => m[1]).filter(name => !name.endsWith("_"));
-  assert.deepEqual(maintenanceNames.sort(), ["setupTestEnvironment", "confirmEmailCollectionSetup", "resetEmailCollectionConfirmation",
-    "previewReport", "previewFromSheet", "setupDailyReports", "verifySheetScenarios", "prepareSmokeTest", "verifySmokeTest", "doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv"].sort());
+  assert.deepEqual(maintenanceNames.sort(), ["installSampleStores","migrateStoreMaster","setupTestEnvironment", "confirmEmailCollectionSetup", "resetEmailCollectionConfirmation",
+    "previewReport", "previewFromSheet", "setupDailyReports", "verifySheetScenarios", "prepareSmokeTest", "verifySmokeTest", "doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv", "saveStoreChange"].sort());
   const client = fs.readFileSync("web/client.js", "utf8") + fs.readFileSync("web/accounts.js", "utf8") + fs.readFileSync("web/history.js", "utf8");
   assert.match(client, /\.getResponseHistory\(request\)/);
   assert.match(client, /\.exportHistoryCsv\(request\)/);
   assert.doesNotMatch(client, /\.salonCsv\w+_\(/);
   assert.match(client, /\.setResponseCancellation\(request\)/);
-  assert.match(client, /\.getStoreAccounts\(\)/);
+  assert.match(client, /\.getStoreAccounts\(true\)/);
   assert.match(client, /\.saveStoreAccount\(request\)/);
   assert.match(client, /\.getHeadquartersPreview\(\)/);
   for (const name of maintenanceNames.filter(n => !publicNames.includes(n))) assert.ok(!client.includes(name + "("));

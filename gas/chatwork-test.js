@@ -15,7 +15,7 @@ function sendChatworkTest_() {
       var error = salonCheckMyChat_(config);
       if (error) return error;
 
-      var text = "【サロン日報システム】\nChatwork連携のテスト送信です。\nGoogle Apps Scriptから送信しています。\n送信日時：" +
+      var text = "【日報システム】\nChatwork連携のテスト送信です。\nGoogle Apps Scriptから送信しています。\n送信日時：" +
         Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm:ss");
       // POST後のタイムアウト・実行中断でも次回の送信を止める。
       props.setProperty(key, "pending");

@@ -14,7 +14,7 @@
   function previewFromRows(values, options) {
     var submissions = adapter.rowsToSubmissions(values, options);
     var result = report.aggregateDailyReports({
-      stores: options.stores, submissions: submissions, targetDate: options.targetDate, now: options.now
+      label: options.label, stores: options.stores, submissions: submissions, targetDate: options.targetDate, now: options.now
     });
     return { result: result, message: report.formatReport(result) };
   }

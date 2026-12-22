@@ -23,7 +23,7 @@ function verifySheetScenarios() {
       var values = sheet.getDataRange().getValues();
       if (values.length !== scenario.rows.length + 1) throw new Error(name + "の回答行数が一致しません。");
       var output = SalonSheetVerification.previewFromRows(values, {
-        stores: SalonStores, sheetId: sheet.getSheetId(), targetDate: scenario.targetDate
+        stores: SalonDemo.stores, label:SalonDemo.label, sheetId: sheet.getSheetId(), targetDate: scenario.targetDate
       });
       if (output.message + "\n" !== scenario.expectedReport) throw new Error(name + "の報告文が既存期待値と一致しません。");
       results.push({ caseNumber: scenario.number, matched: true, message: output.message });
@@ -65,7 +65,7 @@ function verifySmokeTest() {
     var saved = environment.properties.getProperty(SALON_KEYS_.smoke);
     if (!saved) throw new Error("先にprepareSmokeTestを実行してください。");
     var smoke = JSON.parse(saved);
-    var records = SalonAccounts.savedRowsToSubmissions(environment.saved.getDataRange().getValues(), SalonStores);
+    var records = SalonAccounts.savedRowsToSubmissions(environment.saved.getDataRange().getValues(), salonMaster_().config.all);
     var found = records.filter(function (record) {
       return record.businessDate === smoke.date && record.notes === smoke.marker;
     });

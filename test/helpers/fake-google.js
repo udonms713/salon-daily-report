@@ -59,7 +59,8 @@ function createFakeGoogle({ maintenance = true, persisted, source } = {}) {
     getParent() { return this.parent; }
     getName() { return this.name; } setName(name) { this.name = name; return this; }
     getSheetId() { return this.id; } getFormUrl() { return this.formUrl; }
-    getMaxRows() { return 1000; }
+    getMaxRows() { return this.capacity || 1000; }
+    insertRowsAfter(row,n) {this.capacity=this.getMaxRows()+n;return this;}
     getLastRow() { return Math.max(0, ...[...this.cells.entries()].filter(([, v]) => v !== "" && v != null).map(([key]) => Number(key.split(",")[0]))); }
     getDataRange() {
       if (state.beforeSheetRead) state.beforeSheetRead(this);
@@ -170,6 +171,32 @@ function createFakeGoogle({ maintenance = true, persisted, source } = {}) {
     Session: { getScriptTimeZone: () => state.scriptTimeZone,
       getActiveUser() { throw new Error("実行者を回答者として使ってはいけません"); },
       getEffectiveUser() { throw new Error("実行者を回答者として使ってはいけません"); } },
+    // 対象範囲の値だけを一括反映。全リクエストの検査後まで書き込みは行わない。
+    Sheets: { Spreadsheets: { batchUpdate({requests},book) {
+      if(state.locks!==1) throw Error("ロックが必要です。");
+      const ss=state.spreadsheets.get(book), changes=[];
+      for(const {updateCells:{range:r,fields,rows}} of requests) {
+        const sheet=ss.sheets.find(s=>s.id===r.sheetId);
+        if(!sheet || fields!=="userEnteredValue" || r.endRowIndex>sheet.getMaxRows()) throw Error("範囲が不正です。");
+        for(let row=r.startRowIndex;row<r.endRowIndex;row++){
+          for(let col=r.startColumnIndex;col<r.endColumnIndex;col++){
+            const value=rows[row-r.startRowIndex]?.values[col-r.startColumnIndex]?.userEnteredValue.stringValue;
+            const key=(row+1)+","+(col+1);
+            if(sheet.formulas.has(key)) throw Error("数式の上書き");
+            changes.push({sheet,key,value});
+          }
+        }
+      }
+      if(state.beforeBatch) state.beforeBatch(requests);
+      changes.forEach(({sheet,key,value})=>{
+        if(value===undefined) sheet.cells.delete(key);
+        else sheet.cells.set(key,value);
+        // B列はSheets上ではA列の空欄に連動して表示が消える。
+        if(sheet.name==="店舗アカウント" && key.endsWith(",1") && value===undefined) sheet.cells.delete(key.slice(0,-1)+"2");
+      });
+      if(state.afterBatch) state.afterBatch(requests);
+      return {replies:requests.map(()=>({}))};
+    } } },
     ScriptApp: {
       EventType: { CLOCK: "CLOCK", ON_EDIT: "ON_EDIT", ON_FORM_SUBMIT: "ON_FORM_SUBMIT" },
       TriggerSource: { CLOCK: "CLOCK", SPREADSHEETS: "SPREADSHEETS", FORMS: "FORMS" },
@@ -304,8 +331,9 @@ function createFakeGoogle({ maintenance = true, persisted, source } = {}) {
     const form = state.forms.get(state.properties.get("salon.formId"));
     form.emailCollectionType = "VERIFIED";
   }
-  function setupReady() {
+  function setupReady(sample = true) {
     context.setupTestEnvironment();
+    if (sample) context.installSampleStores();
     chooseVerifiedEmail();
     return context.confirmEmailCollectionSetup();
   }

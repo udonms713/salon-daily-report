@@ -80,7 +80,7 @@ test("Webの不正日付・引数・任意セルや関数の指定は保存内�
 
 test("Webも別担当者の最新回答・0訂正を採用し、要確認回答を除外して履歴を残す", () => {
   const { env } = fixture(false, 1);
-  const stores = env.context.SalonStores;
+  const stores = env.context.salonStoresOn_("2026-12-10");
   env.accountsSheet().getRange(2, 3).setValue("first@example.test");
   env.accountsSheet().getRange(14, 1, 1, 3).setValues([[stores[0].id, stores[0].name, "second@example.test"]]);
   const zero = { businessDate: "2026-12-10", salesYen: 0, visitors: 0, sameDayCancellations: 0, notes: "ゼロへの訂正" };
@@ -182,7 +182,7 @@ test("旧公開形式では時間処理を直接実行でき、新運用版はCS
   const legacy = createFakeGoogle({ maintenance: false, persisted, source: legacySource });
   legacy.state.now = env.state.now; const legacyBefore = state(legacy);
   invoke(legacy, legacySource, "runDailyReports"); assert.notEqual(state(legacy), legacyBefore);
-  assert.deepEqual(publicNames(source), ["doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv"]);
+  assert.deepEqual(publicNames(source), ["doGet", "getHeadquartersPreview", "recalculateHeadquartersReport", "getStoreAccounts", "saveStoreAccount", "getResponseHistory", "setResponseCancellation", "sendChatworkReport", "getChatworkSettings", "saveChatworkSettings", "getChatworkHistory", "previewBusinessDateChange", "saveBusinessDateChange", "exportHistoryCsv", "saveStoreChange"]);
   const original = state(env);
   const csv = invoke(env, source, "exportHistoryCsv", [{format:"日別集計", start:"2026-12-10", end:"2026-12-10", storeId:""}]);
   assert.match(csv.csv,/2026-12-10,12,12,0,122000,242,11,504/);

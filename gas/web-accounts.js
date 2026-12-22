@@ -13,7 +13,8 @@ function salonAccountState_() {
       formulas[0].some(Boolean) || formulas[1][1] !== salonAccountNameFormula_() || range.isPartOfMerge()) {
     throw new Error("店舗アカウントの列または店舗名の数式を確認してください。");
   }
-  var stores = SalonStores.map(function (store) { return { id: store.id, name: store.name, emails: [] }; });
+  var master=salonMaster_();
+  var stores = master.config.all.map(function (store) { return { id: store.id, name: store.name, emails: [] }; });
   var rows = [];
   values.slice(1).forEach(function (row, i) {
     if (formulas[i + 1][0] || formulas[i + 1][2] || (i && formulas[i + 1][1])) {
@@ -21,21 +22,21 @@ function salonAccountState_() {
     }
     if (row.every(function (cell) { return cell === ""; })) return;
     var store = stores.find(function (item) { return item.id === row[0]; });
-    if (!store || (row[1] && row[1] !== store.name) || typeof row[2] !== "string") {
+    if (!store || (row[1] && !master.config.all.find(function (s) {return s.id===store.id;}).events.some(function (e) {return e.name===row[1];})) || typeof row[2] !== "string") {
       throw new Error("店舗アカウントの登録内容を確認してください。");
     }
     var email = SalonAccountInput.normalizeEmail(row[2]);
     if (email) store.emails.push(email);
     rows.push({ number: i + 2, id: store.id, email: email, raw: row[2] });
   });
-  var version = salonDigest_([ssId, sheetId, properties.getProperty(SALON_KEYS_.accountsVersion), rows]);
+  var version = salonDigest_([master.version,ssId, sheetId, properties.getProperty(SALON_KEYS_.accountsVersion), rows]);
   stores.forEach(function (store) { store.snapshot = salonDigest_([store.id, version]); });
   return { stores: stores, rows: rows, sheet: sheet, properties: properties };
 }
 
-function getStoreAccounts() {
+function getStoreAccounts(manage) {
   try {
-    return salonWithLock_(function () { return salonAccountState_().stores; });
+    return salonWithLock_(function () { return manage === true ? salonStoreView_() : salonAccountState_().stores; });
   } catch (error) {
     throw new Error("店舗アカウントを取得できません。シートの設定を確認して再読み込みしてください。");
   }
@@ -60,7 +61,7 @@ function saveStoreAccount(request) {
       if (!target && request.action !== "add") return conflict;
       var sheet = state.sheet;
       var number = target ? target.number : (state.rows.length ? state.rows[state.rows.length - 1].number + 1 : 2);
-      if (number > sheet.getMaxRows()) return { saved: false, message: "登録用の空き行がありません。" };
+      if (number > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),100);
       var line = sheet.getRange(number, 1, 1, 3);
       if (line.isPartOfMerge()) return { saved: false, message: "登録欄のセル結合を確認してください。" };
       // ScriptLock の対象外である直接編集も、書込み直前に一覧と対象行を再確認する。

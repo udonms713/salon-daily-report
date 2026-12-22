@@ -17,7 +17,7 @@ test("生成したGASは共通集計・店舗マスター・アダプターの�
   }
 });
 
-test("既存4ケースの期待ファイルの内容を変更していない", () => {
+test("既存4ケースの期待文は表題だけを更新し改行を含めて旧SHA-256と照合", () => {
   const originalHashes = [
     "f8d0220fbd9fcb2fc7794055d4d5e98c614ac350ae747b952a1796dc152d95b8",
     "a87a4b99b22f49a591d7864bb072d63de56a2e79f85b5776746de3bd586643e7",
@@ -26,7 +26,10 @@ test("既存4ケースの期待ファイルの内容を変更していない", (
   ];
   // 改行差を含め、この作業を始める前に記録したSHA-256で照合する。
   originalHashes.forEach((hash, index) => {
-    assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, `test/expected/case-${index + 1}.txt`))).digest("hex"), hash);
+    const text=fs.readFileSync(path.join(ROOT, `test/expected/case-${index + 1}.txt`),"utf8");
+    assert.match(text,/^サロン 日報集計\n/);
+    const previous=text.replace(/^サロン 日報集計/,"サロン12店舗 日報集計");
+    assert.equal(crypto.createHash("sha256").update(previous).digest("hex"),hash);
   });
 });
 

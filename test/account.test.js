@@ -17,7 +17,7 @@ const fields = (overrides = {}) => ({ businessDate: SAMPLE_DATE, salesYen: "1000
 const metadata = (email, id = "response-1", overrides = {}) => ({
   email, responseId: id, submittedAt: new Date("2026-12-10T20:00:00+09:00"), emailSetupConfirmed: true, ...overrides
 });
-const aggregate = (rows) => report.aggregateDailyReports({ stores, targetDate: SAMPLE_DATE,
+const aggregate = (rows) => report.aggregateDailyReports({ label:require("../samples/demo.json").label, stores, targetDate: SAMPLE_DATE,
   submissions: accounts.savedRowsToSubmissions([accounts.SAVED_HEADERS, ...rows], stores) });
 const snapshot = (sheet) => JSON.stringify(sheet.getDataRange().getValues());
 function setup() { const env = createFakeGoogle(); env.setupReady(); return env; }
@@ -161,7 +161,12 @@ test("⑩初期設定再実行で登録メール・複数担当者・回答履�
   const info = env.context.setupTestEnvironment();
   assert.deepEqual([snapshot(env.accountsSheet()), snapshot(env.savedSheet()), snapshot(env.responseSheet())], original);
   assert.equal(env.accountsSheet().getRange("B2").getFormula(), formula);
-  for (const store of stores) assert.ok(formula.includes(store.id) && formula.includes(store.name));
+  assert.match(formula,/店舗マスター/);
+  const savedStores=env.context.getStoreAccounts();
+  for (const store of stores) {
+    assert.ok(!formula.includes(store.id) && !formula.includes(store.name));
+    assert.ok(savedStores.some(s=>s.id===store.id && s.name===store.name));
+  }
   assert.equal(env.state.triggers.length, 1); assert.equal(info.questionCount, 5); assert.equal(env.state.destinations, 1);
 });
 

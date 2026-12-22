@@ -120,6 +120,23 @@ dialog label { font-size: .88rem; }
   .feedback-line { flex-wrap: wrap; }
   #reportText { scroll-margin-top: 150px; }
 }
+
+.master-tools, .store-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.master-tools, #storeCount, #titleHistory { margin: 0 16px 12px; }
+.master-tools select, #masterFields input { padding:8px; border:1px solid #9bb1bf; border-radius:8px; font:inherit; color:inherit; }
+#masterFields input { display:block; width:100%; margin:4px 0 12px; }
+#masterError { background:#fff0ee; color:#8b2b23; }
+#masterDiff { white-space:pre-line; font-weight:650; }
+.store-row, #storeCount, #titleHistory { flex-wrap:wrap; overflow-wrap:anywhere; }
+.store-tools { grid-column:1/-1; flex:1 0 100%; color:#174f66; font-size:.88rem; }
+.store-tools details[open] { flex-basis:100%; }
+#accountPage summary { cursor:pointer; }
+
+#storeEmpty { margin: 8px 16px 16px; }
+.store-tools .delete-store { color:#922d24; border-color:#c5766e; background:#fff8f7; }
+.store-tools .delete-store:disabled { background:#f5f6f7; border-color:#ccd5db; color:#586675; cursor:not-allowed; opacity:1; }
+.protected-store { font-size:.82rem; color:#506373; }
+#masterSave.delete-store { background:#9d3025; border-color:#9d3025; color:white; }
 </style>
   <style>
 /* GAS では HTML が入るフレーム、ローカルではページの表示領域を使う。 */
@@ -379,11 +396,11 @@ button.cw-row:hover, .cw-head { background: #f2f6f8; }
 <body>
   <main>
     <header class="page-header">
-      <h1 class="eyebrow">サロン12店舗 · 本部用</h1>
+      <h1 class="eyebrow" id="brand">日報集計 · 本部用</h1>
       <nav aria-label="本部メニュー">
         <button type="button" id="reportTab" aria-controls="reportPage" aria-pressed="true">日報プレビュー</button>
         <button type="button" id="historyTab" aria-controls="historyPage" aria-pressed="false">回答履歴</button>
-        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗アカウント管理</button>
+        <button type="button" id="accountTab" aria-controls="accountPage" aria-pressed="false">店舗管理</button>
         <button type="button" id="chatworkTab" aria-controls="chatworkPage" aria-pressed="false">Chatwork設定</button>
       </nav>
     </header>
@@ -512,7 +529,36 @@ button.cw-row:hover, .cw-head { background: #f2f6f8; }
         <h2 id="accountHeading">店舗一覧</h2>
         <button id="accountReload" type="button">再読み込み</button>
       </div>
+      <div class="master-tools">
+        <button type="button" class="primary" id="storeNew">＋ 店舗登録</button>
+        <button type="button" id="titleEdit">報告書の表示名変更</button>
+        <label>表示
+          <select id="storeFilter"><option value="">すべて</option><option selected>有効</option><option>停止</option><option>開始前</option></select>
+        </label>
+      </div>
+      <p id="storeCount" role="status"></p>
+      <details id="titleHistory"><summary>表示名の変更履歴と予約</summary><div id="titleEvents"></div></details>
+      <dialog id="masterDialog" aria-labelledby="masterHeading">
+        <h2 id="masterHeading"></h2>
+        <p id="masterHint"></p>
+        <div id="masterFields">
+          <label for="masterName" id="masterLabel">店舗名</label>
+          <input id="masterName" type="text" autocomplete="off" required>
+          <label for="masterDate">適用日（日本時間）</label>
+          <input id="masterDate" type="date" required>
+        </div>
+        <p id="masterDiff"></p>
+        <p class="notice" id="masterError" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="masterCancel">キャンセル</button>
+          <button type="button" id="masterBack">戻る</button>
+          <button type="button" class="primary" id="masterConfirm">確認する</button>
+          <button type="button" class="primary" id="masterSave">保存する</button>
+          <button type="button" id="masterRefresh">一覧を確認</button>
+        </div>
+      </dialog>
       <p class="notice" role="status" id="accountNotice" hidden></p>
+      <p id="storeEmpty" class="notice" role="status" hidden></p>
       <div id="storeList"></div>
       <dialog id="accountDialog" aria-labelledby="dialogTitle" aria-describedby="dialogStore">
         <h2 id="dialogTitle"></h2>
@@ -666,6 +712,7 @@ button.cw-row:hover, .cw-head { background: #f2f6f8; }
 
   function displayPreview(data) {
     savedPreview = data;
+    document.getElementById("brand").textContent=(data.label || "日報集計")+" · 本部用";
     ui.businessDateInput.value = data.businessDate;
     clearReport(data.status, data.message, false);
     ui.businessDate.textContent = data.businessDate || "未設定・不正";
@@ -787,7 +834,7 @@ button.cw-row:hover, .cw-head { background: #f2f6f8; }
   function openSend() {
     if (busy || sending || ui.sendDialog.open || ui.sendButton.disabled || !matchesPreview()) return;
     var warnings = [];
-    if (activeReport.split(/\r\n?|\n/)[2] === "提出店舗数：0／12店舗") warnings.push("提出店舗数が0店舗です。送信してよいか確認してください。");
+    if (/^提出店舗数：0／\d+店舗$/.test(activeReport.split(/\r\n?|\n/)[2])) warnings.push("提出店舗数が0店舗です。送信してよいか確認してください。");
     if (/\[[a-z/][^\]\r\n]*\]/i.test(activeReport)) warnings.push("Chatworkでメンションや装飾として解釈される可能性があります。");
     ui.sendWarning.textContent = warnings.join(" ");
     ui.sendWarning.hidden = !warnings.length;
@@ -961,6 +1008,90 @@ var SalonAccountInput = (function () {
 if (typeof module === "object" && module.exports) module.exports = SalonAccountInput;
 </script>
 <script>
+/* 店舗の変更履歴を営業日ごとの状態に変換する。Node、Web、GASで共用。 */
+var StoreTimeline = (function () {
+  "use strict";
+  function businessDay(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d$/.test(value) || value.startsWith("0000") ||
+        !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) {
+      throw Error("実在する適用日を指定してください。");
+    }
+    return value;
+  }
+
+  function displayName(value) {
+    if (typeof value !== "string" || !value.trim() || value !== value.trim() ||
+        /^[=+@'−-]|[\x00-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>\[\]]/u.test(value.normalize("NFKC"))) {
+      throw Error("名称の空白、制御文字、記号、数式の開始文字を確認してください。");
+    }
+    return value;
+  }
+
+  function compileTimeline(rows) {
+    var byId = new Map(), owners = new Map(), titles = [];
+    rows.forEach(function (row) {
+      if (!Array.isArray(row) || row.length !== 5 || row.some(function (v) { return typeof v !== "string"; })) throw Error("店舗履歴の形式が不正です。");
+      var id = row[0], name = displayName(row[1]), action = row[2], date = businessDay(row[3]), time = row[4];
+      if (!Number.isFinite(Date.parse(time))) throw Error("登録日時を確認してください。");
+      if (action === "title") {
+        if (id || (titles.length && date < titles[titles.length-1].date)) throw Error("表示名の適用日が前回より前です。");
+        titles.push({date:date,name:name});
+        return;
+      }
+      var store = byId.get(id);
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)) throw Error("店舗IDを確認してください。");
+      if (action === "add") {
+        if (store) throw Error("登録済みの店舗です。");
+        store = {id:id, events:[], registered:time, start:date, original:name};
+        byId.set(id,store);
+      } else {
+        if (!store || !["rename","stop","resume"].includes(action)) throw Error("対象店舗または操作が不正です。");
+        if (date < store.last || (action !== "rename" && date <= store.since)) throw Error("直近の適用日と営業期間を確認してください。");
+        if (action === "rename" ? name === store.name : name !== store.name || (action === "stop") !== store.active) {
+          throw Error("変更前後の名称または営業状態が不正です。");
+        }
+      }
+      var key = name.normalize("NFKC").toLowerCase().replace(/\s/g,"");
+      if (owners.has(key) && owners.get(key) !== id) throw Error("過去または現在の店舗名と重複しています。");
+      owners.set(key,id);
+      if (action !== "rename") {
+        store.active = action !== "stop";
+        store.since = date;
+      }
+      store.last = date;
+      store.updated = time;
+      store.name = name;
+      store.events.push({date:date,action:action,name:name,active:store.active});
+    });
+    var all = Array.from(byId.values());
+    function effective(list,date) {
+      for (var i=list.length-1;i>=0;i--) if (list[i].date<=date) return list[i];
+    }
+    return {
+      all:all, titles:titles,
+      at:function (id,date) { var s=byId.get(id); return s && effective(s.events,date); },
+      label:function (date) { var t=effective(titles,date); return t ? t.name : ""; },
+      stores:function (date) {
+        businessDay(date);
+        var stores=[];
+        all.forEach(function (s) {
+          var e=effective(s.events,date);
+          if (e && e.active) stores.push({id:s.id,name:e.name});
+        });
+        return stores;
+      }
+    };
+  }
+  // 全店に同じ接頭語がある場合だけ短縮する。個別名称中の空白は保持する。
+  function shortName(store,stores) {
+    var match=/^\S+\s+/.exec(store.name);
+    if (!match || stores.length<2 || !stores.every(function(s){return s.name.startsWith(match[0]);})) return store.name;
+    return store.name.slice(match[0].length);
+  }
+  return {compile:compileTimeline, date:businessDay, name:displayName, shortName:shortName};
+})();
+if (typeof module === "object" && module.exports) module.exports = StoreTimeline;
+
 (function () {
   "use strict";
   var el = function (id) { return document.getElementById(id); };
@@ -977,7 +1108,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
   }
 
   function selectPage(accounts, history, chatwork) {
-    if (draft || busy || el("historyDialog").open || el("historyTab").disabled) return;
+    if (masterDialog.open || draft || busy || el("historyDialog").open || el("historyTab").disabled) return;
     if (el("cwDetail").open || el("cwConfirm").open) return;
     var report = !accounts && !history && !chatwork;
     el("chatworkPage").hidden = !chatwork;
@@ -997,7 +1128,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
 
   function setBusy(value) {
     busy = value;
-    ["accountReload", "chatworkTab", "reportTab", "accountTab", "historyTab", "accountSave", "accountBack", "accountCancel", "accountConfirm", "accountRefresh"]
+    ["storeNew","titleEdit","storeFilter","masterCancel","masterBack","masterConfirm","masterSave","masterRefresh","accountReload", "chatworkTab", "reportTab", "accountTab", "historyTab", "accountSave", "accountBack", "accountCancel", "accountConfirm", "accountRefresh"]
       .forEach(function (id) { el(id).disabled = value; });
   }
 
@@ -1016,8 +1147,9 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     try {
       var runner = google.script.run.withSuccessHandler(function (data) { finish(success, data); })
         .withFailureHandler(function () { finish(failure); });
-      if (request) runner.saveStoreAccount(request);
-      else runner.getStoreAccounts();
+      if (request && request.version) runner.saveStoreChange(request);
+      else if (request) runner.saveStoreAccount(request);
+      else runner.getStoreAccounts(true);
     } catch (error) { finish(failure); }
   }
 
@@ -1029,14 +1161,141 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     return node;
   }
 
+  var master, timeline, change;
+  el("storeFilter").value="有効";
+  var masterDialog=el("masterDialog"), nameField=el("masterName"), dayField=el("masterDate");
+  var labels={add:"店舗登録",rename:"店名変更",stop:"集計停止",resume:"再開",title:"表示名変更"};
+
+  function renderList() {
+    if (!master) return;
+    list.replaceChildren();
+    var filter=el("storeFilter").value;
+    var active=stores.filter(function (s) { return s.status==="有効"; });
+    el("brand").textContent=(master.title || "日報集計")+" · 本部用";
+    el("storeCount").textContent=master.today+"　登録 "+stores.length+"店舗 ／ 有効 "+active.length+
+      "店舗　表示名 "+(master.title || "未設定")+(stores.length ? "" : "　最初の店舗を登録してください。");
+    el("titleEvents").replaceChildren();
+    timeline.titles.forEach(function(t){add(el("titleEvents"),"p",t.date+"　"+t.name);});
+    var shown=stores.filter(function (s) {return !filter || s.status===filter;});
+    var empty={有効:"有効な店舗はありません。",停止:"停止中の店舗はありません。",開始前:"開始前の店舗はありません。"};
+    message("storeEmpty",shown.length || !stores.length ? "" : empty[filter]);
+    shown.forEach(renderStore);
+  }
+
+  function masterStage(confirming) {
+    el("masterSave").className="primary";
+    el("masterSave").textContent="保存する";
+    el("masterFields").hidden=el("masterConfirm").hidden=confirming;
+    el("masterBack").hidden=el("masterSave").hidden=el("masterDiff").hidden=!confirming;
+    el("masterRefresh").hidden=true;
+    message("masterError","");
+  }
+
+  function openMaster(action,store) {
+    if (busy || draft || !master || masterDialog.open) return;
+    var previous=store || (action==="title" && timeline.titles[timeline.titles.length-1]);
+    var limit=previous && (previous.last || previous.date);
+    var period=action==="stop" || action==="resume";
+    if (period && limit==="9999-12-31") return message("accountNotice","この適用日より後の期間を登録できません。",true);
+    if (period && store.since===limit) limit=new Date(Date.parse(limit)+86400000).toISOString().slice(0,10);
+    change={action:action,id:store ? store.id : "",version:master.version};
+    el("masterHeading").textContent=labels[action];
+    el("masterHint").textContent=(action==="stop" ? "指定日以降の集計対象から外します。過去の回答と集計履歴は保持され、後から再開できます。回答がある期間は停止できません。" :
+      "適用日から再集計に反映します。") + (limit ? " 適用可能日 " + limit + " 以降" : "");
+    el("masterLabel").textContent=action==="title" ? "報告書の表示名" : "店舗名";
+    nameField.readOnly=period;
+    nameField.value=previous ? previous.name : "";
+    dayField.value=limit && limit>master.today ? limit : master.today;
+    masterStage(false);
+    masterDialog.showModal();
+    (period ? dayField : nameField).focus();
+  }
+
+  function prepareDelete(store) {
+    if (busy || draft || !master || masterDialog.open || store.deleteReason!=="") return;
+    var request={action:"prepareDelete",version:master.version,id:store.id,snapshot:store.snapshot};
+    function failed(result) {
+      message("accountNotice",result && result.message || "削除条件を確認できません。一覧を再読み込みしてください。",true);
+    }
+    call(request,function(plan){
+      if (!plan || !plan.confirmation || !Array.isArray(plan.emails)) return failed(plan);
+      change={action:"delete",version:request.version,id:request.id,snapshot:request.snapshot,confirmation:plan.confirmation};
+      masterStage(true);
+      el("masterHeading").textContent="店舗削除の確認";
+      el("masterHint").textContent="「"+plan.name+"」を完全に削除します。元に戻せません。";
+      el("masterDiff").textContent=[
+        "削除する登録　店舗情報と変更履歴 "+plan.historyCount+"件（改名・停止・再開の予約を含む）",
+        "解除するアカウント　"+(plan.emails.join("、") || "なし"),
+        "Googleアカウント自体とフォームの原本は残ります。",
+        plan.affectsPast ? "過去の日報を再集計すると、この店が対象だった日の分母が1店舗減り、未提出店舗一覧からも外れます。" :
+          "開始前のため、過去の日報への影響はありません。",
+        "Chatworkの送信済み本文・履歴は変更しません。自動送信も行いません。"
+      ].join("\n\n");
+      el("masterBack").hidden=true;
+      el("masterSave").textContent="削除する";
+      el("masterSave").className="primary delete-store";
+      masterDialog.showModal();
+      el("masterCancel").focus();
+    },failed);
+  }
+
+  function closeMaster() {
+    if (busy) return;
+    change=null;
+    masterDialog.close();
+  }
+  el("storeNew").addEventListener("click",function(){openMaster("add");});
+  el("titleEdit").addEventListener("click",function(){openMaster("title");});
+  el("storeFilter").addEventListener("change",renderList);
+  el("masterCancel").addEventListener("click",closeMaster);
+  masterDialog.addEventListener("cancel",function(e){e.preventDefault();closeMaster();});
+  el("masterBack").addEventListener("click",function(){if (!busy) masterStage(false);});
+  el("masterRefresh").addEventListener("click",function(){closeMaster();reload(false);});
+  el("masterConfirm").addEventListener("click",function(){
+    if (busy || !change || el("masterConfirm").hidden) return;
+    var action=change.action, store=timeline.all.find(function(s){return s.id===change.id;});
+    var id=change.id;
+    if(action==="add") {
+      id="new";
+      while(timeline.all.some(function(s){return s.id===id;})) id+="_";
+    }
+    change.name=nameField.value;
+    change.date=dayField.value;
+    try {StoreTimeline.compile(master.rows.concat([[id,change.name,action,change.date,new Date().toISOString()]]));}
+    catch(error) {message("masterError",error.message,true);return;}
+    var title=timeline.titles[timeline.titles.length-1];
+    var before=store ? store.name+(store.active ? "（有効）" : "（停止）") : action==="title" && title ? title.name : "未登録";
+    var after=change.name+(action==="title" ? "" : action==="stop" || (action==="rename" && !store.active) ? "（停止）" : "（有効）");
+    el("masterDiff").textContent=change.date+" から適用\n変更前　"+before+"\n変更後　"+after+"\n保存後に日報を再集計してください。";
+    masterStage(true);
+    el("masterCancel").focus();
+  });
+  el("masterSave").addEventListener("click",function(){
+    if (busy || !change || el("masterSave").hidden) return;
+    window.invalidateSalonReport();
+    function failed(result) {
+      el("masterSave").hidden=el("masterBack").hidden=true;
+      el("masterRefresh").hidden=false;
+      message("masterError",result && result.message || "保存結果が不明です。再操作の前に一覧を確認してください。",true);
+    }
+    call(change,function(result){
+      if (!result || result.saved!==true) return failed(result);
+      var success=change.action==="delete" ? "店舗を削除しました。日報を再集計してください。" :
+        change.action==="add" && change.date>master.today ? "登録しました。「開始前」で確認できます。" : "保存しました。";
+      closeMaster();
+      reload(success);
+    },failed);
+  });
+
+
   function renderStore(store) {
     var row = add(list, "section", "", "store-row");
-    add(row, "h3", store.name);
+    add(row, "h3", store.currentName);
     var emails = add(row, "div", "", "emails");
     function action(parent, kind, label, email) {
       var button = add(parent, "button", label, kind);
       button.type = "button";
-      button.setAttribute("aria-label", store.name + " " + (email ? email + " " : "") + label);
+      button.setAttribute("aria-label", store.currentName + " " + (email ? email + " " : "") + label);
       button.addEventListener("click", function () { begin(store, kind, email); });
     }
     if (!store.emails.length) add(emails, "span", "未登録", "unregistered");
@@ -1047,27 +1306,58 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
       action(line, "remove", "解除", email);
     });
     action(row, "add", "＋ 登録", "");
+    var controls = add(row,"div","","store-tools"), last = timeline.all.find(function (s) {return s.id===store.id;});
+    add(controls,"strong",store.status);
+    function editStore(action) {
+      var button=add(controls,"button",labels[action]);
+      button.type="button";
+      button.addEventListener("click", function () { openMaster(action,last); });
+    }
+    editStore("rename");
+    editStore(last.active ? "stop" : "resume");
+    var remove=add(controls,"button","店舗削除","delete-store");
+    remove.type="button";
+    remove.setAttribute("aria-label",store.currentName+" 店舗削除");
+    remove.disabled=store.deleteReason!=="";
+    if (remove.disabled) add(controls,"span",store.deleteReason || "履歴の確認が必要です。","protected-store");
+    remove.addEventListener("click",function(){prepareDelete(store);});
+    var log=add(controls,"details","");
+    add(log,"summary",last.last > master.today ? "予約あり・履歴" : "変更履歴");
+    add(log,"p","店舗ID " + store.id);
+    last.events.forEach(function (e) { add(log,"p",e.date+"　"+labels[e.action]+"　"+e.name); });
   }
 
   function reload(saved) {
     if (busy || draft) return;
     list.replaceChildren();
     stores = [];
+    master=null;
+    message("storeEmpty","");
+    el("storeCount").textContent="";
+    el("titleEvents").replaceChildren();
     message("accountNotice", saved ? "保存しました。最新の一覧を取得中です。" : "店舗一覧を取得中です。");
     function failed() {
       message("accountNotice", saved ? "保存は完了しました。最新の一覧を取得できません。再読み込みしてください。"
         : "店舗一覧を取得できません。シートの設定や通信を確認して再読み込みしてください。", true);
     }
-    call(null, function (result) {
-      if (!Array.isArray(result) || result.length !== 12 || new Set(result.map(function (s) { return s && s.id; })).size !== 12 ||
+    call(null, function (data) {
+      var result=data && data.stores;
+      try {
+        timeline=StoreTimeline.compile(data.rows);
+        StoreTimeline.date(data.today);
+        if (!data.version || timeline.all.length!==result.length ||
+            timeline.all.some(function(s,i){return !result[i] || s.id!==result[i].id;})) return failed();
+      } catch (_) {return failed();}
+      if (!Array.isArray(result) || new Set(result.map(function (s) { return s && s.id; })).size !== result.length ||
           result.some(function (s) { return !s || typeof s.id !== "string" || !s.id || typeof s.name !== "string" ||
             !s.name || typeof s.snapshot !== "string" || !/^[a-f0-9]{64}$/.test(s.snapshot) ||
             !Array.isArray(s.emails) || s.emails.some(function (v) { return typeof v !== "string" || !v; }); })) {
         failed(); return;
       }
+      master = data;
       stores = result;
-      stores.forEach(renderStore);
-      message("accountNotice", saved ? "保存しました。" : "");
+      renderList();
+      message("accountNotice", typeof saved==="string" ? saved : saved ? "保存しました。" : "");
       if (!saved) restoreDraft();
     }, failed);
   }
@@ -1096,7 +1386,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
   function begin(store, action, previousEmail) {
     if (busy || draft) return;
     draft = { action: action, storeId: store.id, previousEmail: previousEmail, email: "", snapshot: store.snapshot };
-    el("dialogStore").textContent = store.name;
+    el("dialogStore").textContent = store.currentName;
     input.value = action === "edit" ? previousEmail : "";
     stage(action === "remove");
   }
@@ -1178,7 +1468,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); confirmChange(); }
   });
   window.addEventListener("beforeunload", function (event) {
-    if (draft) { event.preventDefault(); event.returnValue = true; }
+    if (draft || masterDialog.open) { event.preventDefault(); event.returnValue = true; }
   });
   window.addEventListener("pagehide", function () {
     var current = draft && draft.action !== "remove" ? Object.assign({}, draft, { value: input.value }) : pendingDraft;
@@ -1319,8 +1609,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
   });
 
   function shortName(s) {
-    var name = s.name.replace(/^サロンこもれび\s*/, "");
-    return name && data.stores.filter(function (x) { return x.name.endsWith(name); }).length === 1 ? name : s.name;
+    return StoreTimeline.shortName(s,data.stores);
   }
   function dayLabel(date) {
     var day = new Date(date + "T00:00:00Z");
@@ -1384,6 +1673,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
       add(row, "th", shortName(s)).scope = "row";
       days.forEach(function (d, j) {
         var c = d.cells[i], style = states[j];
+        if(c && c.state==="outside") {add(row,"td","対象外","outside");return;}
         if (style === "invalid") {
           add(row, "td", "データ異常", style);
           return;
@@ -1391,25 +1681,27 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
         var missing = style === "missing" || style === "cancelled";
         var label = missing ? (style === "cancelled" ? "除外済み" : "未提出") :
           (c.warning ? "⚠ " : "") + number(c.sales) + (c.count > 1 ? " ↺" : "");
+        var displayName=c.name || s.name;
+        if(displayName!==s.name) label=displayName+" "+label;
         var cell = add(row, "td", "", style);
         var action = button(cell, label, function () { openDetail(s.id, d.date, false); });
         if (c.dateAdjusted) action.setAttribute("data-adjusted", "");
         var note = d.notes && d.notes[s.id];
         var hasNote = !missing && typeof note === "string" && note.trim() !== "";
-        if (hasNote) markNote(cell, s.name + "　営業日 " + d.date + "\n" + note);
-        action.setAttribute("aria-label", s.name + " " + d.date + " " + (c.dateAdjusted ? "営業日訂正済み " : "") + (missing ? label :
+        if (hasNote) markNote(cell, displayName + "　営業日 " + d.date + "\n" + note);
+        action.setAttribute("aria-label", displayName + " " + d.date + " " + (c.dateAdjusted ? "営業日訂正済み " : "") + (missing ? label :
           "提出済み " + number(c.sales) + "円" + (c.warning ? " 営業日要確認" : "") + (c.count > 1 ? " 訂正履歴あり" : "") +
           (hasNote ? " 連絡事項あり" : "")));
       });
     });
-    el("historyScope").textContent = "表示 " + count + "/12店舗" + (store.value || filter.value ? "（絞り込み中）" : "") +
-      "　合計は全12店舗対象";
+    el("historyScope").textContent = "表示 " + count + "/" + data.stores.length + "店舗" + (store.value || filter.value ? "（絞り込み中）" : "") +
+      (days.every(function(d){return d.total===data.stores.length;}) ? "　合計は全"+data.stores.length+"店舗対象" : "　合計は各日の有効店舗が対象");
     var foot = add(table, "tfoot", "");
     [["提出店舗数","submitted"],["売上合計","salesYen"],["来店客数","visitors"],["当日キャンセル","sameDayCancellations"]].forEach(function (pair) {
       var tr = add(foot, "tr", "");
       add(tr, "th", pair[0]).scope = "row";
       days.forEach(function (d) {
-        if (pair[1] === "submitted") add(tr, "td", d.submitted + "/12", d.submitted < 12 ? "missing" : "");
+        if (pair[1] === "submitted") add(tr, "td", d.submitted + "/" + d.total, d.submitted < d.total ? "missing" : "");
         else add(tr, "td", number(d.totals[pair[1]]));
       });
     });
@@ -1474,7 +1766,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     var list = data.alerts.filter(function (a) { return !el("alertDate").value || a.time.slice(0, 10) === el("alertDate").value; });
     if (!list.length) add(body, "p", "該当する回答はありません。");
     list.forEach(function (a) {
-      button(body, (a.warning ? "⚠ 営業日要確認 " : "") + nameOf(a.storeId) + (a.cancelled ? " 除外済み" : "") +
+      button(body, (a.warning ? "⚠ 営業日要確認 " : "") + (a.storeName || nameOf(a.storeId)) + (a.cancelled ? " 除外済み" : "") +
         "　回答日時 " + a.time + " ／ 営業日 " + (a.date || "未入力"), function () { openDetail(a.storeId, a.date, true); }, "alert-row");
     });
   }
@@ -1491,7 +1783,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     },
       function () { panel("回答詳細", false, false); notice("historyError", (updated ? updated.message : "") + "詳細を取得できません。一覧を再読み込みしてください。"); });
   }
-  function title() { return nameOf(detail.storeId) + "　営業日 " + (detail.date || "未入力"); }
+  function title() { return (detail.storeName || nameOf(detail.storeId)) + "　営業日 " + (detail.date || "未入力"); }
   function renderDetail() {
     pending = null;
     panel(title(), fromAlerts, false);
@@ -1531,7 +1823,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
   }
   var editing;
   function dateSubject(r) {
-    add(body, "strong", nameOf(detail.storeId));
+    add(body, "strong", detail.storeName || nameOf(detail.storeId));
     add(body, "p", "対象回答　" + r.time + "（日本時間）\n" + (r.email || "メール記録なし") +
       "　売上 " + number(r.salesYen) + "円\n変更前　" + detail.date);
     if (r.cancelledAt) add(body, "p", "除外済みのため、移動後も集計対象外です。", "notice");
@@ -1574,7 +1866,9 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
   }
   function dateNotice(result, request) {
     var store = data.stores.find(function (s) { return s.id === request.storeId; });
-    var name = shortName(store);
+    var sourceName=result.days[0].storeName, targetName=result.days[1].storeName;
+    var name = sourceName && sourceName!==targetName ? sourceName+" → "+targetName :
+      shortName(sourceName ? {name:sourceName} : store);
     var operation = request.undo ? "営業日の訂正を取り消しました" : "営業日を訂正しました";
     result.heading = operation + "（" + name + "）";
     result.message = name + "の" + operation + "。" + shortDate(request.date) + " → " + shortDate(request.to);
@@ -1657,9 +1951,13 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     var table = dateTable(parent, "訂正による集計への影響",
       "訂正元 " + shortDate(after[0].date), "訂正先 " + shortDate(after[1].date));
     var group = add(table, "tbody", "");
+    if (after[0].storeName!==after[1].storeName) {
+      var names=dateRow(group,"店舗名");
+      after.forEach(function (day) {add(names,"td",day.storeName);});
+    }
     var metrics = [
       ["対象店舗の売上", function (d) { return d.selected ? salesText(d) : "未提出（集計対象なし）"; }],
-      ["提出店舗数", function (d) { return d.submitted + "/" + data.stores.length + "店舗"; }],
+      ["提出店舗数", function (d) { return d.submitted + "/" + d.total + "店舗"; }],
       ["全店売上合計", function (d) { return number(d.totals.salesYen) + "円"; }],
       ["来店客数", function (d) { return number(d.totals.visitors) + "人"; }],
       ["当日キャンセル", function (d) { return number(d.totals.sameDayCancellations) + "件"; }]
@@ -1698,7 +1996,7 @@ if (typeof module === "object" && module.exports) module.exports = SalonAccountI
     detailVisible = true;
     editing = edit;
     var header = add(body, "div", "", "date-heading");
-    add(header, "h3", nameOf(detail.storeId));
+    add(header, "h3", detail.storeName || nameOf(detail.storeId));
     add(header, "b", detail.date.replace(/-/g, "/") + " → " + edit.request.to.replace(/-/g, "/"));
     add(body, "p", "対象回答　" + r.time + "（日本時間）　" + (r.email || "メール記録なし") + "　" + number(r.salesYen) + "円");
     if (edit.request.reason) add(body, "p", "訂正理由　" + edit.request.reason);

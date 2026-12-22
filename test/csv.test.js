@@ -101,7 +101,9 @@ test("CSV 月途中・年越し・うるう日を区切り、月間客単価は�
   const all=rows(c,monthly,"2025-12-30","2026-01-02");
   assert.equal(all.length,24);assert.equal(all[13][6],"100");
   assert.deepEqual(rows(c,daily,"2024-02-28","2024-03-01").map(r=>r[0]),["2024-02-28","2024-02-29","2024-03-01"]);
-  c.SalonStores[3].name='店舗/名:*?"<>|\\';
+  const change=c.getStoreAccounts(true);
+  assert.ok(c.saveStoreChange({action:"rename",id:stores[3].id,date:a,name:'店舗/名:*?"|\\',version:change.version}).saved);
+  assert.match(c.exportHistoryCsv(request(detail,a,b,stores[3].id)).filename,/店舗_名/);
   assert.doesNotMatch(c.exportHistoryCsv(request(detail,a,b,stores[3].id)).filename,/[\\/:*?"<>|]/);
 });
 

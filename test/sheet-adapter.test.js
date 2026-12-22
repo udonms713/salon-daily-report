@@ -12,7 +12,7 @@ const { createScenario, SAMPLE_DATE } = require("../samples/scenarios");
 const { createSheetScenario } = require("../samples/sheet-scenarios");
 
 function preview(rows, targetDate = SAMPLE_DATE) {
-  return verification.previewFromRows(rows, { stores, targetDate, sheetId: 123 });
+  return verification.previewFromRows(rows, { stores, label:require("../samples/demo.json").label, targetDate, sheetId: 123 });
 }
 
 for (let number = 1; number <= 4; number++) {
@@ -20,7 +20,7 @@ for (let number = 1; number <= 4; number++) {
     const rows = createSheetScenario(number);
     const snapshot = JSON.stringify(rows);
     const actual = preview(rows);
-    const node = report.formatReport(report.aggregateDailyReports({ stores, submissions: createScenario(number), targetDate: SAMPLE_DATE }));
+    const node = report.formatReport(report.aggregateDailyReports({ label:require("../samples/demo.json").label, stores, submissions: createScenario(number), targetDate: SAMPLE_DATE }));
     const expected = fs.readFileSync(path.join(__dirname, `expected/case-${number}.txt`), "utf8").replace(/\r\n/g, "\n");
     assert.equal(actual.message, node);
     assert.equal(actual.message + "\n", expected);
